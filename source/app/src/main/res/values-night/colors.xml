@@ -1,0 +1,9 @@
+<resources>
+    <color name="bg">#0B1215</color>
+    <color name="surface">#121D21</color>
+    <color name="on_surface">#E7F1EF</color>
+    <color name="secondary_text">#B8CCCF</color>
+    <color name="primary">#7ED9C8</color>
+    <color name="primary_variant">#A5E8DC</color>
+    <color name="on_primary">#002E28</color>
+</resources>

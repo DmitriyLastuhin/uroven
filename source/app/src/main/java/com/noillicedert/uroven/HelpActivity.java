@@ -1,0 +1,47 @@
+package com.noillicedert.uroven;
+
+import android.os.Bundle;
+import android.widget.TextView;
+
+import androidx.annotation.Nullable;
+
+/** Одна прокручиваемая страница справки, разбитая на разделы. */
+public final class HelpActivity extends BaseActivity {
+    private static final int[] HEADING_IDS = {
+            R.id.howHeading,
+            R.id.horizontalHeading,
+            R.id.verticalHeading,
+            R.id.soundHeading,
+            R.id.accuracyHeading,
+            R.id.lowVisionHeading,
+            R.id.aboutHeading,
+            R.id.licenseHeading
+    };
+
+    private static final int[] BODY_IDS = {
+            R.id.howBody,
+            R.id.horizontalBody,
+            R.id.verticalBody,
+            R.id.soundBody,
+            R.id.accuracyBody,
+            R.id.lowVisionBody,
+            R.id.aboutBody,
+            R.id.licenseBody
+    };
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_help);
+        setUpScreen();
+
+        findViewById(R.id.backButton).setOnClickListener(v -> finish());
+        Ui.markAsAccessibilityHeading((TextView) findViewById(R.id.helpTitle));
+        for (int id : HEADING_IDS) {
+            Ui.markAsAccessibilityHeading((TextView) findViewById(id));
+        }
+        for (int id : BODY_IDS) {
+            Ui.makeActiveText((TextView) findViewById(id));
+        }
+    }
+}

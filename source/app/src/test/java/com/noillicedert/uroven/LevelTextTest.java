@@ -1,0 +1,84 @@
+package com.noillicedert.uroven;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+public class LevelTextTest {
+    @Test
+    public void numbersUseCommaAndDropTrailingZero() {
+        assertEquals("3,4", LevelText.number(3.44f));
+        assertEquals("12", LevelText.number(12f));
+        assertEquals("0,2", LevelText.number(0.24f));
+        assertEquals("—", LevelText.number(Float.NaN));
+    }
+
+    @Test
+    public void degreesUseRussianPlurals() {
+        assertEquals("градус", LevelText.wordForDegrees("1"));
+        assertEquals("градуса", LevelText.wordForDegrees("2"));
+        assertEquals("градусов", LevelText.wordForDegrees("5"));
+        assertEquals("градусов", LevelText.wordForDegrees("11"));
+        assertEquals("градусов", LevelText.wordForDegrees("14"));
+        assertEquals("градусов", LevelText.wordForDegrees("20"));
+        assertEquals("градус", LevelText.wordForDegrees("21"));
+        assertEquals("градуса", LevelText.wordForDegrees("24"));
+        assertEquals("градусов", LevelText.wordForDegrees("25"));
+        assertEquals("градуса", LevelText.wordForDegrees("3,4"));
+        assertEquals("градуса", LevelText.wordForDegrees("0,5"));
+    }
+
+    @Test
+    public void readoutShowsAngleWithDegreeSign() {
+        assertEquals("Наклон: 5°", LevelText.readout(5f));
+        assertEquals("Наклон: 3,4°", LevelText.readout(3.44f));
+    }
+
+    @Test
+    public void horizontalTiltGivesAngleAndAction() {
+        float tilt = (float) Math.toRadians(5f);
+        LevelMath.Reading reading = LevelMath.analyze(LevelMath.Mode.HORIZONTAL, 0f,
+                (float) Math.sin(tilt) * 9.81f, (float) Math.cos(tilt) * 9.81f);
+        String message = LevelText.spoken(reading, false);
+        assertEquals("Отклонение от горизонтали: 5 градусов. "
+                + "Поднимите сторону разъёма зарядки.", message);
+        assertEquals("Поднимите сторону разъёма зарядки.", LevelText.hint(reading, false));
+    }
+
+    @Test
+    public void levelMessageSaysRovnoFirst() {
+        LevelMath.Reading reading = LevelMath.analyze(LevelMath.Mode.HORIZONTAL, 0f, 0f, 9.81f);
+        assertEquals("Ровно. Отклонение от горизонтали: 0 градусов.",
+                LevelText.spoken(reading, true));
+        assertEquals("Ровно", LevelText.hint(reading, true));
+    }
+
+    @Test
+    public void verticalMessageUsesVerticalDeviation() {
+        float tilt = (float) Math.toRadians(3f);
+        float s = (float) Math.sin(tilt) * 9.81f;
+        float c = (float) Math.cos(tilt) * 9.81f;
+        LevelMath.Reading reading = LevelMath.analyze(LevelMath.Mode.VERTICAL, s, c, 0f);
+        String message = LevelText.spoken(reading, false);
+        assertTrue(message.startsWith("Отклонение от вертикали: 3 градуса."));
+        assertTrue(message.endsWith("Наклоните верх телефона в сторону кнопок."));
+    }
+
+    @Test
+    public void wrongOrientationMessagesAreSpecific() {
+        LevelMath.Reading down = LevelMath.analyze(LevelMath.Mode.HORIZONTAL, 0f, 0f, -9.81f);
+        assertEquals("Экран смотрит вниз. Переверните телефон экраном вверх.",
+                LevelText.spoken(down, false));
+
+        LevelMath.Reading inverted = LevelMath.analyze(LevelMath.Mode.VERTICAL, 0f, -9.81f, 0f);
+        assertEquals("Телефон перевёрнут. Держите его разговорным динамиком вверх.",
+                LevelText.spoken(inverted, false));
+    }
+
+    @Test
+    public void missingReadingHasSpokenExplanation() {
+        assertEquals("Показания датчика ещё не получены.", LevelText.spoken(null, false));
+        assertEquals("Ожидаю показания датчика.", LevelText.hint(null, false));
+    }
+}

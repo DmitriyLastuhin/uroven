@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/backButton"
+        style="@style/Widget.Uroven.Button.Outlined"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="8dp"
+        android:text="@string/back" />
+
+    <TextView
+        android:id="@+id/helpTitle"
+        style="@style/TextAppearance.Uroven.ScreenTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="20dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="4dp"
+        android:text="@string/help_title" />
+
+    <ScrollView
+        android:id="@+id/helpScroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:id="@+id/contentRoot"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="20dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="32dp">
+
+            <TextView
+                android:id="@+id/howHeading"
+                style="@style/TextAppearance.Uroven.SectionTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/help_how_heading" />
+
+            <TextView
+                android:id="@+id/howBody"
+                style="@style/TextAppearance.Uroven.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/help_how_body" />
+
+            <TextView
+                android:id="@+id/horizontalHeading"
+                style="@style/TextAppearance.Uroven.SectionTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="@string/help_horizontal_heading" />
+
+            <TextView
+                android:id="@+id/horizontalBody"
+                style="@style/TextAppearance.Uroven.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/help_horizontal_body" />
+
+            <TextView
+                android:id="@+id/verticalHeading"
+                style="@style/TextAppearance.Uroven.SectionTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="@string/help_vertical_heading" />
+
+            <TextView
+                android:id="@+id/verticalBody"
+                style="@style/TextAppearance.Uroven.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/help_vertical_body" />
+
+            <TextView
+                android:id="@+id/soundHeading"
+                style="@style/TextAppearance.Uroven.SectionTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="@string/help_sound_heading" />
+
+            <TextView
+                android:id="@+id/soundBody"
+                style="@style/TextAppearance.Uroven.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/help_sound_body" />
+
+            <TextView
+                android:id="@+id/accuracyHeading"
+                style="@style/TextAppearance.Uroven.SectionTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="@string/help_accuracy_heading" />
+
+            <TextView
+                android:id="@+id/accuracyBody"
+                style="@style/TextAppearance.Uroven.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/help_accuracy_body" />
+
+            <TextView
+                android:id="@+id/lowVisionHeading"
+                style="@style/TextAppearance.Uroven.SectionTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="@string/help_low_vision_heading" />
+
+            <TextView
+                android:id="@+id/lowVisionBody"
+                style="@style/TextAppearance.Uroven.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/help_low_vision_body" />
+
+            <TextView
+                android:id="@+id/aboutHeading"
+                style="@style/TextAppearance.Uroven.SectionTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="@string/help_about_heading" />
+
+            <TextView
+                android:id="@+id/aboutBody"
+                style="@style/TextAppearance.Uroven.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/help_about_body" />
+
+            <TextView
+                android:id="@+id/licenseHeading"
+                style="@style/TextAppearance.Uroven.SectionTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="@string/help_license_heading" />
+
+            <TextView
+                android:id="@+id/licenseBody"
+                style="@style/TextAppearance.Uroven.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/help_license_body" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

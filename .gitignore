@@ -1,0 +1,30 @@
+# Gradle / Android build output
+.gradle/
+**/build/
+local.properties
+
+# Signing material and local release helper stay on this machine
+keystore.properties
+*.jks
+*.keystore
+*.pass
+sign-release.ps1
+
+# Local notes and tooling
+AGENTS.md
+docs/tools/
+docs/VERIFICATION-local.md
+
+# Local verification logs, telemetry dumps and screenshots
+docs/*.log
+docs/*.txt
+docs/*.xml
+docs/*.png
+docs/installed-phone-base.apk
+
+# IDE
+.idea/
+*.iml
+
+# Local builds
+betas/
