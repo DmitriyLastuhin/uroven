@@ -13,6 +13,7 @@
         <item name="colorOnBackground">@color/on_surface</item>
         <item name="android:textColorPrimary">@color/on_surface</item>
         <item name="android:textColorSecondary">@color/secondary_text</item>
+        <item name="android:textColorLink">@color/primary</item>
         <item name="colorControlNormal">@color/secondary_text</item>
         <item name="colorControlActivated">@color/primary</item>
         <item name="colorControlHighlight">#2200695C</item>
@@ -37,6 +38,7 @@
         <item name="colorOnBackground">@color/hc_text</item>
         <item name="android:textColorPrimary">@color/hc_text</item>
         <item name="android:textColorSecondary">@color/hc_text</item>
+        <item name="android:textColorLink">@color/hc_primary</item>
         <item name="colorControlNormal">@color/hc_text</item>
         <item name="colorControlActivated">@color/hc_primary</item>
         <item name="colorControlHighlight">#44FFD60A</item>

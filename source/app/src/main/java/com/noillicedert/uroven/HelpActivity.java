@@ -3,6 +3,7 @@ package com.noillicedert.uroven;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.text.method.LinkMovementMethod;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
@@ -53,6 +54,11 @@ public final class HelpActivity extends BaseActivity {
         for (int id : BODY_IDS) {
             Ui.makeActiveText((TextView) findViewById(id));
         }
+        // URLSpan из строки лицензии уже создан ресурсами. MovementMethod
+        // превращает касание ссылки в открытие браузера и даёт TalkBack
+        // отдельные действия для ссылок.
+        TextView licenseBody = findViewById(R.id.licenseBody);
+        licenseBody.setMovementMethod(LinkMovementMethod.getInstance());
     }
 
     @SuppressWarnings("deprecation")

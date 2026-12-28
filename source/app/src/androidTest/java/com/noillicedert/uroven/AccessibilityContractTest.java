@@ -12,6 +12,9 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.media.AudioManager;
 import android.os.SystemClock;
+import android.text.Spanned;
+import android.text.method.LinkMovementMethod;
+import android.text.style.URLSpan;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.KeyEvent;
@@ -32,6 +35,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.HashSet;
+import java.util.Set;
 
 /** Проверка контракта доступности на живом дереве представлений. */
 @RunWith(AndroidJUnit4.class)
@@ -323,6 +328,49 @@ public class AccessibilityContractTest {
                 assertTrue("В справке должна быть версия установленного пакета",
                         ((TextView) activity.findViewById(R.id.aboutBody)).getText().toString()
                                 .startsWith("«Уровень», версия " + version + "."));
+            });
+        } finally {
+            instrumentation.runOnMainSync(activity::finish);
+            instrumentation.waitForIdleSync();
+        }
+    }
+
+    @Test
+    public void helpLicenseContainsRealClickableLinks() throws Exception {
+        Intent intent = new Intent(context, HelpActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        HelpActivity activity = (HelpActivity) instrumentation.startActivitySync(intent);
+        instrumentation.waitForIdleSync();
+        try {
+            instrumentation.runOnMainSync(() -> {
+                TextView license = activity.findViewById(R.id.licenseBody);
+                CharSequence text = license.getText();
+                assertTrue("Текст лицензии должен содержать разметку ссылок",
+                        text instanceof Spanned);
+                Spanned spanned = (Spanned) text;
+                URLSpan[] spans = spanned.getSpans(0, spanned.length(), URLSpan.class);
+                assertEquals("В лицензии три ссылки: GPL, LICENSE и репозиторий", 3,
+                        spans.length);
+                Set<String> urls = new HashSet<>();
+                for (URLSpan span : spans) {
+                    urls.add(span.getURL());
+                    int start = spanned.getSpanStart(span);
+                    int end = spanned.getSpanEnd(span);
+                    assertTrue("У ссылки должна быть текстовая подпись",
+                            start >= 0 && end > start
+                                    && !spanned.subSequence(start, end).toString().trim().isEmpty());
+                }
+                assertTrue(urls.contains("https://www.gnu.org/licenses/gpl-3.0.html"));
+                assertTrue(urls.contains("https://github.com/DmitriyLastuhin/uroven/blob/main/LICENSE"));
+                assertTrue(urls.contains("https://github.com/DmitriyLastuhin/uroven"));
+                assertFalse("Теги ссылок не должны попадать в видимый текст",
+                        text.toString().contains("<a href"));
+                assertTrue("Ссылки должны обрабатываться касанием",
+                        license.getMovementMethod() instanceof LinkMovementMethod);
+                assertTrue(license.getLinksClickable());
+                assertTrue(license.isClickable());
+                assertTrue(license.isFocusable());
+                assertTrue(license.isScreenReaderFocusable());
             });
         } finally {
             instrumentation.runOnMainSync(activity::finish);
