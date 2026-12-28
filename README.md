@@ -187,6 +187,8 @@ Copyright © 2026 DmitriyLastuhin.
 [docs/VERIFICATION-beta-17.md](docs/VERIFICATION-beta-17.md).
 Проверка плавных краёв тона в бете 18 — в
 [docs/VERIFICATION-beta-18.md](docs/VERIFICATION-beta-18.md).
+Проверка экранов, крупного шрифта и Accessibility Scanner в бете 19 — в
+[docs/VERIFICATION-beta-19.md](docs/VERIFICATION-beta-19.md).
 
 Проверка публичного выпуска 2.0 — в
 [docs/VERIFICATION-2.0.md](docs/VERIFICATION-2.0.md).
