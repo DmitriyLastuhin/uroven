@@ -47,15 +47,21 @@ public class LevelMathTest {
             assertEquals(5f, bottomHigh.angleDeg, 0.01f);
             assertEquals(LevelMath.Hint.HORIZONTAL_RAISE_TOP, bottomHigh.hint);
 
-            LevelMath.Reading rightHigh = LevelMath.analyze(
+            LevelMath.Reading positiveX = LevelMath.analyze(
                     LevelMath.Mode.HORIZONTAL, s, 0f, face * c);
-            assertEquals(5f, rightHigh.angleDeg, 0.01f);
-            assertEquals(LevelMath.Hint.HORIZONTAL_RAISE_LEFT, rightHigh.hint);
+            assertEquals(5f, positiveX.angleDeg, 0.01f);
+            assertEquals(face > 0f
+                            ? LevelMath.Hint.HORIZONTAL_RAISE_LEFT
+                            : LevelMath.Hint.HORIZONTAL_RAISE_RIGHT,
+                    positiveX.hint);
 
-            LevelMath.Reading leftHigh = LevelMath.analyze(
+            LevelMath.Reading negativeX = LevelMath.analyze(
                     LevelMath.Mode.HORIZONTAL, -s, 0f, face * c);
-            assertEquals(5f, leftHigh.angleDeg, 0.01f);
-            assertEquals(LevelMath.Hint.HORIZONTAL_RAISE_RIGHT, leftHigh.hint);
+            assertEquals(5f, negativeX.angleDeg, 0.01f);
+            assertEquals(face > 0f
+                            ? LevelMath.Hint.HORIZONTAL_RAISE_RIGHT
+                            : LevelMath.Hint.HORIZONTAL_RAISE_LEFT,
+                    negativeX.hint);
         }
     }
 
@@ -66,18 +72,21 @@ public class LevelMathTest {
         float c = (float) Math.cos(tilt) * G;
         for (float face : new float[]{1f, -1f}) {
             for (float topDirection : new float[]{1f, -1f}) {
-                for (float rightDirection : new float[]{1f, -1f}) {
+                for (float gxDirection : new float[]{1f, -1f}) {
                     LevelMath.Reading reading = LevelMath.analyze(
                             LevelMath.Mode.HORIZONTAL,
-                            rightDirection * horizontal, topDirection * horizontal, face * c);
+                            gxDirection * horizontal, topDirection * horizontal, face * c);
                     assertEquals(10f, reading.angleDeg, 0.01f);
+                    // На экране вниз положительное gx — это уже левая сторона
+                    // для пользователя, поэтому лево и право зеркалятся.
+                    boolean rightHigh = face > 0f ? gxDirection > 0f : gxDirection < 0f;
                     LevelMath.Hint expected;
                     if (topDirection > 0f) {
-                        expected = rightDirection > 0f
+                        expected = rightHigh
                                 ? LevelMath.Hint.HORIZONTAL_RAISE_BOTTOM_LEFT
                                 : LevelMath.Hint.HORIZONTAL_RAISE_BOTTOM_RIGHT;
                     } else {
-                        expected = rightDirection > 0f
+                        expected = rightHigh
                                 ? LevelMath.Hint.HORIZONTAL_RAISE_TOP_LEFT
                                 : LevelMath.Hint.HORIZONTAL_RAISE_TOP_RIGHT;
                     }

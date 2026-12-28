@@ -107,19 +107,25 @@ public class LevelTextTest {
         for (float face : new float[]{1f, -1f}) {
             LevelMath.Reading rightHigh = LevelMath.analyze(
                     LevelMath.Mode.HORIZONTAL, Math.abs(half) * 1.4f, 0f, face * c);
-            assertEquals("Поднимите левую сторону.", LevelText.hint(rightHigh, false));
+            assertEquals(face > 0f ? "Поднимите левую сторону." : "Поднимите правую сторону.",
+                    LevelText.hint(rightHigh, false));
 
             LevelMath.Reading leftHigh = LevelMath.analyze(
                     LevelMath.Mode.HORIZONTAL, -Math.abs(half) * 1.4f, 0f, face * c);
-            assertEquals("Поднимите правую сторону.", LevelText.hint(leftHigh, false));
+            assertEquals(face > 0f ? "Поднимите правую сторону." : "Поднимите левую сторону.",
+                    LevelText.hint(leftHigh, false));
 
-            assertEquals("Поднимите нижний левый угол.", LevelText.hint(
+            assertEquals(face > 0f ? "Поднимите нижний левый угол."
+                            : "Поднимите нижний правый угол.", LevelText.hint(
                     LevelMath.analyze(LevelMath.Mode.HORIZONTAL, half, half, face * c), false));
-            assertEquals("Поднимите нижний правый угол.", LevelText.hint(
+            assertEquals(face > 0f ? "Поднимите нижний правый угол."
+                            : "Поднимите нижний левый угол.", LevelText.hint(
                     LevelMath.analyze(LevelMath.Mode.HORIZONTAL, -half, half, face * c), false));
-            assertEquals("Поднимите верхний левый угол.", LevelText.hint(
+            assertEquals(face > 0f ? "Поднимите верхний левый угол."
+                            : "Поднимите верхний правый угол.", LevelText.hint(
                     LevelMath.analyze(LevelMath.Mode.HORIZONTAL, half, -half, face * c), false));
-            assertEquals("Поднимите верхний правый угол.", LevelText.hint(
+            assertEquals(face > 0f ? "Поднимите верхний правый угол."
+                            : "Поднимите верхний левый угол.", LevelText.hint(
                     LevelMath.analyze(LevelMath.Mode.HORIZONTAL, -half, -half, face * c), false));
         }
     }

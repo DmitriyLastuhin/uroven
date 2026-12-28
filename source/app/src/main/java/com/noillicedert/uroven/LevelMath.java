@@ -83,10 +83,13 @@ public final class LevelMath {
             float ay = Math.abs(uy);
             boolean xImportant = ax >= HORIZONTAL_MIN_COMPONENT;
             boolean yImportant = ay >= HORIZONTAL_MIN_COMPONENT;
+            // При перевороте экраном вниз через длинную ось стороны корпуса
+            // слева и справа меняются местами для пользователя. Верх и низ
+            // при этом остаются на своих местах.
+            boolean rightHigh = uz > 0f ? ux > 0f : ux < 0f;
             Hint hint;
             if (xImportant && yImportant) {
                 boolean topHigh = uy > 0f;
-                boolean rightHigh = ux > 0f;
                 if (topHigh) {
                     hint = rightHigh ? Hint.HORIZONTAL_RAISE_BOTTOM_LEFT
                             : Hint.HORIZONTAL_RAISE_BOTTOM_RIGHT;
@@ -97,7 +100,7 @@ public final class LevelMath {
             } else if (yImportant || ay >= ax) {
                 hint = uy > 0f ? Hint.HORIZONTAL_RAISE_BOTTOM : Hint.HORIZONTAL_RAISE_TOP;
             } else {
-                hint = ux > 0f ? Hint.HORIZONTAL_RAISE_LEFT : Hint.HORIZONTAL_RAISE_RIGHT;
+                hint = rightHigh ? Hint.HORIZONTAL_RAISE_LEFT : Hint.HORIZONTAL_RAISE_RIGHT;
             }
             return new Reading(mode, angle, hint);
         }
