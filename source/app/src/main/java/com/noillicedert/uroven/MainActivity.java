@@ -485,8 +485,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
 
     /** Один и тот же непрерывный сигнал для всех режимов и сторон телефона. */
     private void updateLevelVibration(boolean isLevel) {
-        LevelVibrationController.Action action =
-                levelVibration.update(isLevel, SystemClock.uptimeMillis());
+        LevelVibrationController.Action action = levelVibration.update(isLevel);
         if (action == LevelVibrationController.Action.START) {
             Vibrator vibrator = defaultVibrator();
             if (vibrator != null) {
