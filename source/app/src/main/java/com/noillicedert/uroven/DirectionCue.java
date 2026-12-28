@@ -55,12 +55,16 @@ final class DirectionCue {
         switch (hint) {
             case HORIZONTAL_RAISE_TOP:
             case HORIZONTAL_RAISE_BOTTOM:
-            case HORIZONTAL_RAISE_BUTTONS:
-            case HORIZONTAL_RAISE_NO_BUTTONS:
+            case HORIZONTAL_RAISE_LEFT:
+            case HORIZONTAL_RAISE_RIGHT:
+            case HORIZONTAL_RAISE_TOP_LEFT:
+            case HORIZONTAL_RAISE_TOP_RIGHT:
+            case HORIZONTAL_RAISE_BOTTOM_LEFT:
+            case HORIZONTAL_RAISE_BOTTOM_RIGHT:
             case VERTICAL_TILT_TOWARD_SELF:
             case VERTICAL_TILT_AWAY_FROM_SELF:
             case SIDE_RAISE_TOP:
-            case SIDE_LOWER_TOP:
+            case SIDE_RAISE_BOTTOM:
                 return true;
             default:
                 return false;

@@ -91,9 +91,37 @@ public class LevelTextTest {
         float s = (float) Math.sin(tilt) * 9.81f;
         float c = (float) Math.cos(tilt) * 9.81f;
         LevelMath.Reading reading = LevelMath.analyze(LevelMath.Mode.SIDE, c, s, 0f);
-        assertEquals("Отклонение от положения на боку: 5 градусов. Опустите верх телефона.",
+        assertEquals("Отклонение от положения на боку: 5 градусов. Поднимите низ телефона.",
                 LevelText.spoken(reading, false));
-        assertEquals("Опустите верх телефона.", LevelText.hint(reading, false));
+        assertEquals("Поднимите низ телефона.", LevelText.hint(reading, false));
+
+        LevelMath.Reading bottomHigh = LevelMath.analyze(LevelMath.Mode.SIDE, c, -s, 0f);
+        assertEquals("Поднимите верх телефона.", LevelText.hint(bottomHigh, false));
+    }
+
+    @Test
+    public void horizontalTextUsesScreenSidesAndLowestCorner() {
+        float tilt = (float) Math.toRadians(10f);
+        float half = (float) Math.sin(tilt) * 9.81f / (float) Math.sqrt(2f);
+        float c = (float) Math.cos(tilt) * 9.81f;
+        for (float face : new float[]{1f, -1f}) {
+            LevelMath.Reading rightHigh = LevelMath.analyze(
+                    LevelMath.Mode.HORIZONTAL, Math.abs(half) * 1.4f, 0f, face * c);
+            assertEquals("Поднимите левую сторону.", LevelText.hint(rightHigh, false));
+
+            LevelMath.Reading leftHigh = LevelMath.analyze(
+                    LevelMath.Mode.HORIZONTAL, -Math.abs(half) * 1.4f, 0f, face * c);
+            assertEquals("Поднимите правую сторону.", LevelText.hint(leftHigh, false));
+
+            assertEquals("Поднимите нижний левый угол.", LevelText.hint(
+                    LevelMath.analyze(LevelMath.Mode.HORIZONTAL, half, half, face * c), false));
+            assertEquals("Поднимите нижний правый угол.", LevelText.hint(
+                    LevelMath.analyze(LevelMath.Mode.HORIZONTAL, -half, half, face * c), false));
+            assertEquals("Поднимите верхний левый угол.", LevelText.hint(
+                    LevelMath.analyze(LevelMath.Mode.HORIZONTAL, half, -half, face * c), false));
+            assertEquals("Поднимите верхний правый угол.", LevelText.hint(
+                    LevelMath.analyze(LevelMath.Mode.HORIZONTAL, -half, -half, face * c), false));
+        }
     }
 
     @Test

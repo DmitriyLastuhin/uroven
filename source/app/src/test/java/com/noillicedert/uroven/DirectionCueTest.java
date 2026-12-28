@@ -73,7 +73,17 @@ public class DirectionCueTest {
     @Test
     public void onlyActionableDirectionsAreAnnounced() {
         assertEquals(true, DirectionCue.isDirectionHint(TOP));
-        assertEquals(true, DirectionCue.isDirectionHint(LevelMath.Hint.SIDE_LOWER_TOP));
+        assertEquals(true, DirectionCue.isDirectionHint(LevelMath.Hint.HORIZONTAL_RAISE_LEFT));
+        assertEquals(true, DirectionCue.isDirectionHint(LevelMath.Hint.HORIZONTAL_RAISE_RIGHT));
+        assertEquals(true, DirectionCue.isDirectionHint(
+                LevelMath.Hint.HORIZONTAL_RAISE_TOP_LEFT));
+        assertEquals(true, DirectionCue.isDirectionHint(
+                LevelMath.Hint.HORIZONTAL_RAISE_TOP_RIGHT));
+        assertEquals(true, DirectionCue.isDirectionHint(
+                LevelMath.Hint.HORIZONTAL_RAISE_BOTTOM_LEFT));
+        assertEquals(true, DirectionCue.isDirectionHint(
+                LevelMath.Hint.HORIZONTAL_RAISE_BOTTOM_RIGHT));
+        assertEquals(true, DirectionCue.isDirectionHint(LevelMath.Hint.SIDE_RAISE_BOTTOM));
         assertEquals(true, DirectionCue.isDirectionHint(
                 LevelMath.Hint.VERTICAL_TILT_TOWARD_SELF));
         assertEquals(false, DirectionCue.isDirectionHint(LevelMath.Hint.HORIZONTAL_STEEP));

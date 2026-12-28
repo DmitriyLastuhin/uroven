@@ -12,8 +12,12 @@ public final class LevelMath {
         NO_SIGNAL,
         HORIZONTAL_RAISE_TOP,
         HORIZONTAL_RAISE_BOTTOM,
-        HORIZONTAL_RAISE_BUTTONS,
-        HORIZONTAL_RAISE_NO_BUTTONS,
+        HORIZONTAL_RAISE_LEFT,
+        HORIZONTAL_RAISE_RIGHT,
+        HORIZONTAL_RAISE_TOP_LEFT,
+        HORIZONTAL_RAISE_TOP_RIGHT,
+        HORIZONTAL_RAISE_BOTTOM_LEFT,
+        HORIZONTAL_RAISE_BOTTOM_RIGHT,
         HORIZONTAL_STEEP,
         VERTICAL_INVERTED,
         VERTICAL_NOT_UPRIGHT,
@@ -21,7 +25,7 @@ public final class LevelMath {
         VERTICAL_TILT_AWAY_FROM_SELF,
         SIDE_NOT_ON_EDGE,
         SIDE_RAISE_TOP,
-        SIDE_LOWER_TOP
+        SIDE_RAISE_BOTTOM
     }
 
     public static final float ENTER_LEVEL_DEG = 0.20f;
@@ -34,6 +38,9 @@ public final class LevelMath {
     private static final float SIDE_MIN_AXIS_VERTICAL = 0.10f;
     /** Минимальная направленная вверх составляющая оси Y для вертикального положения. */
     private static final float VERTICAL_MIN_AXIS_UP = 0.10f;
+    /** Вторая ось важна, если её вклад не меньше порога входа в ровное положение. */
+    private static final float HORIZONTAL_MIN_COMPONENT =
+            (float) Math.sin(Math.toRadians(ENTER_LEVEL_DEG));
 
     public static final class Reading {
         public final Mode mode;
@@ -70,12 +77,27 @@ public final class LevelMath {
             if (angle > DIRECTION_LIMIT_DEG) {
                 return new Reading(mode, angle, Hint.HORIZONTAL_STEEP);
             }
+            // Вектор «вверх» показывает, какие края сейчас выше. Всегда
+            // советуем поднять низкую сторону или самый низкий угол.
+            float ax = Math.abs(ux);
+            float ay = Math.abs(uy);
+            boolean xImportant = ax >= HORIZONTAL_MIN_COMPONENT;
+            boolean yImportant = ay >= HORIZONTAL_MIN_COMPONENT;
             Hint hint;
-            // Вектор «вверх» показывает, какой край сейчас выше.
-            if (Math.abs(gy) >= Math.abs(gx)) {
-                hint = gy > 0f ? Hint.HORIZONTAL_RAISE_BOTTOM : Hint.HORIZONTAL_RAISE_TOP;
+            if (xImportant && yImportant) {
+                boolean topHigh = uy > 0f;
+                boolean rightHigh = ux > 0f;
+                if (topHigh) {
+                    hint = rightHigh ? Hint.HORIZONTAL_RAISE_BOTTOM_LEFT
+                            : Hint.HORIZONTAL_RAISE_BOTTOM_RIGHT;
+                } else {
+                    hint = rightHigh ? Hint.HORIZONTAL_RAISE_TOP_LEFT
+                            : Hint.HORIZONTAL_RAISE_TOP_RIGHT;
+                }
+            } else if (yImportant || ay >= ax) {
+                hint = uy > 0f ? Hint.HORIZONTAL_RAISE_BOTTOM : Hint.HORIZONTAL_RAISE_TOP;
             } else {
-                hint = gx > 0f ? Hint.HORIZONTAL_RAISE_NO_BUTTONS : Hint.HORIZONTAL_RAISE_BUTTONS;
+                hint = ux > 0f ? Hint.HORIZONTAL_RAISE_LEFT : Hint.HORIZONTAL_RAISE_RIGHT;
             }
             return new Reading(mode, angle, hint);
         }
@@ -111,8 +133,9 @@ public final class LevelMath {
         if (angle > DIRECTION_LIMIT_DEG) {
             return new Reading(mode, angle, Hint.SIDE_NOT_ON_EDGE);
         }
-        // Верх поднят над нулём — его нужно опустить, и наоборот.
-        Hint hint = uy > 0f ? Hint.SIDE_LOWER_TOP : Hint.SIDE_RAISE_TOP;
+        // Приподнимаем более низкий конец: тогда не нужно опускать тот,
+        // который может опираться на опору.
+        Hint hint = uy > 0f ? Hint.SIDE_RAISE_BOTTOM : Hint.SIDE_RAISE_TOP;
         return new Reading(mode, angle, hint);
     }
 

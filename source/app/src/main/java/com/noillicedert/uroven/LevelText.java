@@ -67,10 +67,18 @@ public final class LevelText {
                 return "Поднимите сторону разговорного динамика.";
             case HORIZONTAL_RAISE_BOTTOM:
                 return "Поднимите сторону разъёма зарядки.";
-            case HORIZONTAL_RAISE_BUTTONS:
-                return "Поднимите сторону кнопок.";
-            case HORIZONTAL_RAISE_NO_BUTTONS:
-                return "Поднимите сторону без кнопок.";
+            case HORIZONTAL_RAISE_LEFT:
+                return "Поднимите левую сторону.";
+            case HORIZONTAL_RAISE_RIGHT:
+                return "Поднимите правую сторону.";
+            case HORIZONTAL_RAISE_TOP_LEFT:
+                return "Поднимите верхний левый угол.";
+            case HORIZONTAL_RAISE_TOP_RIGHT:
+                return "Поднимите верхний правый угол.";
+            case HORIZONTAL_RAISE_BOTTOM_LEFT:
+                return "Поднимите нижний левый угол.";
+            case HORIZONTAL_RAISE_BOTTOM_RIGHT:
+                return "Поднимите нижний правый угол.";
             case HORIZONTAL_STEEP:
                 return "Сильный наклон. Положите телефон плашмя экраном вверх или вниз.";
             case VERTICAL_INVERTED:
@@ -85,8 +93,8 @@ public final class LevelText {
                 return "Поставьте телефон на левую или правую боковую грань экраном к себе.";
             case SIDE_RAISE_TOP:
                 return "Поднимите верх телефона.";
-            case SIDE_LOWER_TOP:
-                return "Опустите верх телефона.";
+            case SIDE_RAISE_BOTTOM:
+                return "Поднимите низ телефона.";
             default:
                 return "Ожидаю показания датчика.";
         }
@@ -111,12 +119,16 @@ public final class LevelText {
         switch (reading.hint) {
             case HORIZONTAL_RAISE_TOP:
             case HORIZONTAL_RAISE_BOTTOM:
-            case HORIZONTAL_RAISE_BUTTONS:
-            case HORIZONTAL_RAISE_NO_BUTTONS:
+            case HORIZONTAL_RAISE_LEFT:
+            case HORIZONTAL_RAISE_RIGHT:
+            case HORIZONTAL_RAISE_TOP_LEFT:
+            case HORIZONTAL_RAISE_TOP_RIGHT:
+            case HORIZONTAL_RAISE_BOTTOM_LEFT:
+            case HORIZONTAL_RAISE_BOTTOM_RIGHT:
             case VERTICAL_TILT_TOWARD_SELF:
             case VERTICAL_TILT_AWAY_FROM_SELF:
             case SIDE_RAISE_TOP:
-            case SIDE_LOWER_TOP:
+            case SIDE_RAISE_BOTTOM:
                 return deviation + degrees(reading.angleDeg) + ". " + hint(reading, false);
             case HORIZONTAL_STEEP:
                 return deviation + degrees(reading.angleDeg)

@@ -47,15 +47,58 @@ public class LevelMathTest {
             assertEquals(5f, bottomHigh.angleDeg, 0.01f);
             assertEquals(LevelMath.Hint.HORIZONTAL_RAISE_TOP, bottomHigh.hint);
 
-            LevelMath.Reading buttonsHigh = LevelMath.analyze(
+            LevelMath.Reading rightHigh = LevelMath.analyze(
                     LevelMath.Mode.HORIZONTAL, s, 0f, face * c);
-            assertEquals(5f, buttonsHigh.angleDeg, 0.01f);
-            assertEquals(LevelMath.Hint.HORIZONTAL_RAISE_NO_BUTTONS, buttonsHigh.hint);
+            assertEquals(5f, rightHigh.angleDeg, 0.01f);
+            assertEquals(LevelMath.Hint.HORIZONTAL_RAISE_LEFT, rightHigh.hint);
 
-            LevelMath.Reading noButtonsHigh = LevelMath.analyze(
+            LevelMath.Reading leftHigh = LevelMath.analyze(
                     LevelMath.Mode.HORIZONTAL, -s, 0f, face * c);
-            assertEquals(5f, noButtonsHigh.angleDeg, 0.01f);
-            assertEquals(LevelMath.Hint.HORIZONTAL_RAISE_BUTTONS, noButtonsHigh.hint);
+            assertEquals(5f, leftHigh.angleDeg, 0.01f);
+            assertEquals(LevelMath.Hint.HORIZONTAL_RAISE_RIGHT, leftHigh.hint);
+        }
+    }
+
+    @Test
+    public void horizontalBothAxesAdviseLowestCornerOnEitherFace() {
+        float tilt = rad(10f);
+        float horizontal = (float) Math.sin(tilt) * G / (float) Math.sqrt(2f);
+        float c = (float) Math.cos(tilt) * G;
+        for (float face : new float[]{1f, -1f}) {
+            for (float topDirection : new float[]{1f, -1f}) {
+                for (float rightDirection : new float[]{1f, -1f}) {
+                    LevelMath.Reading reading = LevelMath.analyze(
+                            LevelMath.Mode.HORIZONTAL,
+                            rightDirection * horizontal, topDirection * horizontal, face * c);
+                    assertEquals(10f, reading.angleDeg, 0.01f);
+                    LevelMath.Hint expected;
+                    if (topDirection > 0f) {
+                        expected = rightDirection > 0f
+                                ? LevelMath.Hint.HORIZONTAL_RAISE_BOTTOM_LEFT
+                                : LevelMath.Hint.HORIZONTAL_RAISE_BOTTOM_RIGHT;
+                    } else {
+                        expected = rightDirection > 0f
+                                ? LevelMath.Hint.HORIZONTAL_RAISE_TOP_LEFT
+                                : LevelMath.Hint.HORIZONTAL_RAISE_TOP_RIGHT;
+                    }
+                    assertEquals(expected, reading.hint);
+                }
+            }
+        }
+    }
+
+    @Test
+    public void smallSecondaryHorizontalAxisDoesNotChangeSimpleHint() {
+        float tilt = rad(5f);
+        float s = (float) Math.sin(tilt) * G;
+        float c = (float) Math.cos(tilt) * G;
+        float tinyX = (float) Math.sin(rad(0.1f)) * G;
+        for (float face : new float[]{1f, -1f}) {
+            for (float tinyDirection : new float[]{1f, -1f}) {
+                LevelMath.Reading reading = LevelMath.analyze(
+                        LevelMath.Mode.HORIZONTAL, tinyDirection * tinyX, s, face * c);
+                assertEquals(LevelMath.Hint.HORIZONTAL_RAISE_BOTTOM, reading.hint);
+            }
         }
     }
 
@@ -186,7 +229,7 @@ public class LevelMathTest {
         for (float edge : new float[]{1f, -1f}) {
             LevelMath.Reading topUp = LevelMath.analyze(LevelMath.Mode.SIDE, edge * c, s, 0f);
             assertEquals(5f, topUp.angleDeg, 0.01f);
-            assertEquals(LevelMath.Hint.SIDE_LOWER_TOP, topUp.hint);
+            assertEquals(LevelMath.Hint.SIDE_RAISE_BOTTOM, topUp.hint);
 
             LevelMath.Reading topDown = LevelMath.analyze(LevelMath.Mode.SIDE, edge * c, -s, 0f);
             assertEquals(5f, topDown.angleDeg, 0.01f);
@@ -230,7 +273,7 @@ public class LevelMathTest {
                     assertEquals("наклон вокруг боковой грани не входит в угол",
                             20f, reading.angleDeg, 0.01f);
                     assertEquals(topDirection > 0f
-                                    ? LevelMath.Hint.SIDE_LOWER_TOP
+                                    ? LevelMath.Hint.SIDE_RAISE_BOTTOM
                                     : LevelMath.Hint.SIDE_RAISE_TOP,
                             reading.hint);
                 }
