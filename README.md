@@ -1,10 +1,10 @@
 # Уровень
 
 Android-приложение-уровень для незрячих и слабовидящих пользователей.
-Версия бета-10 (versionCode 10) — локальная бета с голосовым вызовом показания
-кнопкой громкости, подсказками направления, калибровкой нуля и адаптивным
-сглаживанием; опубликован выпуск 1.0 (versionCode 1). Минимальная версия —
-Android 10 (API 29), целевая — Android 17 (API 37).
+Версия 2.0 (versionCode 10) — публичный выпуск с горизонталью на обеих
+сторонах телефона, голосовым вызовом показания кнопкой громкости,
+подсказками направления, калибровкой нуля и адаптивным сглаживанием.
+Минимальная версия — Android 10 (API 29), целевая — Android 17 (API 37).
 
 **Свободное программное обеспечение.** Приложение распространяется по
 лицензии [GNU General Public License v3.0 only](LICENSE) (`GPL-3.0-only`),
@@ -13,8 +13,8 @@ Android 10 (API 29), целевая — Android 17 (API 37).
 ## Скачать
 
 Готовый APK лежит в [GitHub Releases](https://github.com/DmitriyLastuhin/uroven/releases/latest).
-Текущий выпуск: [uroven-1.0.apk](https://github.com/DmitriyLastuhin/uroven/releases/download/v1.0/uroven-1.0.apk).
-Контрольная сумма — в [SHA256SUMS.txt](https://github.com/DmitriyLastuhin/uroven/releases/download/v1.0/SHA256SUMS.txt).
+Текущий выпуск: [uroven-2.0.apk](https://github.com/DmitriyLastuhin/uroven/releases/download/v2.0/uroven-2.0.apk).
+Контрольная сумма — в [SHA256SUMS.txt](https://github.com/DmitriyLastuhin/uroven/releases/download/v2.0/SHA256SUMS.txt).
 
 ## Что умеет
 
@@ -155,9 +155,12 @@ Copyright © 2026 DmitriyLastuhin.
 адаптивного фильтра в бете 10 — в
 [docs/VERIFICATION-beta-10.md](docs/VERIFICATION-beta-10.md).
 
-Итоговый APK 1.0:
+Проверка публичного выпуска 2.0 — в
+[docs/VERIFICATION-2.0.md](docs/VERIFICATION-2.0.md).
 
-- размер: 12 584 769 байт;
-- SHA-256: `767274e0fe0ea8a66dff67b5df2b6ed717ee55df9239ba13f3fccbb3aeb072f8`;
+Итоговый APK 2.0:
+
+- размер: 12 609 345 байт;
+- SHA-256: `75b87500d6cfa1bc082031fada459e3c46c32b2ca19e552d0f66cb9e42aad2c5`;
 - подпись APK Signature Scheme v3, сертификат `CN=DmitriLastuhin`,
   SHA-256 отпечаток `D3:DC:06:A8:93:03:7C:E8:77:52:E1:D8:5D:A1:A6:9B:F3:13:37:0B:75:E1:CD:F3:DE:96:5C:CC:6A:69:65:E5`.
