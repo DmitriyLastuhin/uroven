@@ -151,6 +151,9 @@ Copyright © 2026 DmitriyLastuhin.
 [docs/VERIFICATION-beta-8.md](docs/VERIFICATION-beta-8.md).
 Проверка горизонтального режима на обеих сторонах телефона в бете 9 — в
 [docs/VERIFICATION-beta-9.md](docs/VERIFICATION-beta-9.md).
+Проверка голосового вызова кнопкой, подсказок направления, калибровки и
+адаптивного фильтра в бете 10 — в
+[docs/VERIFICATION-beta-10.md](docs/VERIFICATION-beta-10.md).
 
 Итоговый APK 1.0:
 
