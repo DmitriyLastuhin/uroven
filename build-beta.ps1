@@ -9,7 +9,7 @@
 #   6. коммитит изменения в beta и отправляет их на GitHub.
 #
 # Запуск из корня проекта или из любого каталога:
-#   pwsh -NoProfile -ExecutionPolicy Bypass -File D:\VibeCoding\uroven\build-beta.ps1
+#   powershell.exe -NoProfile -ExecutionPolicy Bypass -File D:\VibeCoding\uroven\build-beta.ps1
 #
 # Необязательные параметры:
 #   -NoInstall       не устанавливать на телефон;
@@ -113,7 +113,7 @@ try {
     try {
         $gradleExit = Invoke-Logged $gradle @(
                 ':app:testDebugUnitTest', ':app:lintRelease', ':app:assembleRelease',
-                '--console=plain')
+                '--console=plain', '--no-daemon')
     } finally {
         Pop-Location
     }

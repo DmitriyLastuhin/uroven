@@ -1,7 +1,7 @@
 # Уровень
 
 Android-приложение-уровень для незрячих и слабовидящих пользователей.
-Версия бета-4 (versionCode 4) — локальная бета с режимом «На боку» и
+Версия бета-5 (versionCode 5) — локальная бета с режимом «На боку» и
 исправлением звука; опубликован выпуск 1.0 (versionCode 1). Минимальная
 версия — Android 10 (API 29), целевая — Android 17 (API 37).
 
@@ -82,7 +82,7 @@ cd source
 Бета-сборка выпускается одной командой из корня проекта:
 
 ```powershell
-pwsh -NoProfile -ExecutionPolicy Bypass -File .\build-beta.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build-beta.ps1
 ```
 
 Скрипт сам повышает `versionCode`, ставит `versionName` вида `бета-N`, запускает
