@@ -124,6 +124,8 @@ Copyright © 2026 DmitriyLastuhin.
 [docs/VERIFICATION-beta-5.md](docs/VERIFICATION-beta-5.md).
 Проверка исправления бокового наклона в бете 6 — в
 [docs/VERIFICATION-beta-6.md](docs/VERIFICATION-beta-6.md).
+Проверка вертикального режима без бокового наклона в бете 7 — в
+[docs/VERIFICATION-beta-7.md](docs/VERIFICATION-beta-7.md).
 
 Итоговый APK 1.0:
 
