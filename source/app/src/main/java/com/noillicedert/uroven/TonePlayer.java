@@ -16,6 +16,8 @@ import android.util.Log;
 public final class TonePlayer {
     private static final String TAG = "UrovenTone";
     private static final int SAMPLE_RATE = 48000;
+    private static final int PCM_BYTES_PER_SAMPLE = 2;
+    private static final int BUFFER_DURATION_MS = 100;
     private static final int CLICK_DURATION_MS = 35;
     private static final int LEVEL_CHUNK_MS = 50;
     private static final float CLICK_FREQUENCY_HZ = 1320f;
@@ -31,6 +33,8 @@ public final class TonePlayer {
     private volatile boolean levelMode;
     private volatile int intervalMs = LevelMath.MAX_CLICK_INTERVAL_MS;
     private Thread thread;
+    private volatile AudioTrack activeTrack;
+    private volatile int discardedToneTransitions;
 
     public TonePlayer() {
         clickSamples = createClick();
@@ -81,10 +85,7 @@ public final class TonePlayer {
             Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO);
             int minBuffer = AudioTrack.getMinBufferSize(SAMPLE_RATE,
                     AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
-            if (minBuffer <= 0) {
-                minBuffer = SAMPLE_RATE * 2 * 100;
-            }
-            int bufferBytes = Math.max(minBuffer, SAMPLE_RATE * 2 * 100);
+            int bufferBytes = guidanceBufferBytes(Math.max(0, minBuffer));
 
             AudioAttributes attributes = new AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -102,6 +103,7 @@ public final class TonePlayer {
                     .setTransferMode(AudioTrack.MODE_STREAM)
                     .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
                     .build();
+            activeTrack = track;
             if (track.getState() != AudioTrack.STATE_INITIALIZED) {
                 return;
             }
@@ -118,6 +120,14 @@ public final class TonePlayer {
                 } else {
                     if (wasLevel) {
                         wasLevel = false;
+                        // pause + flush немедленно выбрасывает ещё не проигранный
+                        // непрерывный тон. Без этого он звучал бы из очереди
+                        // AudioTrack уже после отклонения от ровного положения.
+                        if (!discardQueuedAudio(track)) {
+                            writeOk = false;
+                            continue;
+                        }
+                        discardedToneTransitions++;
                         nextClickNs = System.nanoTime();
                     }
                     long now = System.nanoTime();
@@ -136,28 +146,61 @@ public final class TonePlayer {
                     }
                 }
             }
-            try {
-                track.stop();
-            } catch (IllegalStateException ignored) {
-                // Дорожка уже остановлена.
-            }
+            stopImmediately(track);
         } catch (Throwable error) {
             // Звук — вспомогательная функция: молчание не должно ронять экран.
             Log.w(TAG, "Tone guidance failed", error);
         } finally {
             running = false;
+            activeTrack = null;
             if (track != null) {
-                try {
-                    track.flush();
-                } catch (Throwable ignored) {
-                    // Дорожка могла не успеть создаться.
-                }
                 try {
                     track.release();
                 } catch (Throwable ignored) {
                     // Ничего дополнительного сделать нельзя.
                 }
             }
+        }
+    }
+
+    /** Пакетный доступ для инструментальной проверки звукового движка. */
+    AudioTrack getActiveTrackForTest() {
+        return activeTrack;
+    }
+
+    int getDiscardedToneTransitionsForTest() {
+        return discardedToneTransitions;
+    }
+
+    /**
+     * Буфер нужен лишь как запас против недополнения между записями: 100 мс.
+     * Раньше здесь получалось 100 секунд, и тон продолжал играть из очереди
+     * после отклонения. Минимальный размер, требуемый устройством, соблюдаем.
+     */
+    static int guidanceBufferBytes(int minBuffer) {
+        int target = SAMPLE_RATE * PCM_BYTES_PER_SAMPLE * BUFFER_DURATION_MS / 1000;
+        return Math.max(minBuffer, target);
+    }
+
+    /** Играем дальше с пустой очереди, начиная со следующего щелчка. */
+    private static boolean discardQueuedAudio(AudioTrack track) {
+        try {
+            track.pause();
+            track.flush();
+            track.play();
+            return true;
+        } catch (IllegalStateException error) {
+            return false;
+        }
+    }
+
+    private static void stopImmediately(AudioTrack track) {
+        try {
+            track.pause();
+            track.flush();
+            track.stop();
+        } catch (IllegalStateException ignored) {
+            // Дорожка уже остановлена или не была запущена.
         }
     }
 
