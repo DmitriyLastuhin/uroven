@@ -99,6 +99,63 @@ public class LevelMathTest {
     }
 
     @Test
+    public void sideModeIsZeroOnEitherSideEdge() {
+        LevelMath.Reading leftEdgeDown = LevelMath.analyze(LevelMath.Mode.SIDE, G, 0f, 0f);
+        assertTrue(leftEdgeDown.hasAngle());
+        assertEquals(0f, leftEdgeDown.angleDeg, 0.001f);
+
+        LevelMath.Reading rightEdgeDown = LevelMath.analyze(LevelMath.Mode.SIDE, -G, 0f, 0f);
+        assertTrue(rightEdgeDown.hasAngle());
+        assertEquals(0f, rightEdgeDown.angleDeg, 0.001f);
+    }
+
+    @Test
+    public void sideTiltGuidesTopOrRaisedSide() {
+        float tilt = rad(5f);
+        float s = (float) Math.sin(tilt) * G;
+        float c = (float) Math.cos(tilt) * G;
+
+        LevelMath.Reading topUp = LevelMath.analyze(LevelMath.Mode.SIDE, c, s, 0f);
+        assertEquals(5f, topUp.angleDeg, 0.01f);
+        assertEquals(LevelMath.Hint.SIDE_LOWER_TOP, topUp.hint);
+
+        LevelMath.Reading topDown = LevelMath.analyze(LevelMath.Mode.SIDE, c, -s, 0f);
+        assertEquals(5f, topDown.angleDeg, 0.01f);
+        assertEquals(LevelMath.Hint.SIDE_RAISE_TOP, topDown.hint);
+
+        LevelMath.Reading buttonsSideAway = LevelMath.analyze(
+                LevelMath.Mode.SIDE, c, 0f, s);
+        assertEquals(5f, buttonsSideAway.angleDeg, 0.01f);
+        assertEquals(LevelMath.Hint.SIDE_TILT_BUTTONS_TOWARD_SELF, buttonsSideAway.hint);
+
+        LevelMath.Reading buttonsSideToward = LevelMath.analyze(
+                LevelMath.Mode.SIDE, c, 0f, -s);
+        assertEquals(LevelMath.Hint.SIDE_TILT_BUTTONS_AWAY_FROM_SELF,
+                buttonsSideToward.hint);
+
+        LevelMath.Reading noButtonsSideAway = LevelMath.analyze(
+                LevelMath.Mode.SIDE, -c, 0f, s);
+        assertEquals(LevelMath.Hint.SIDE_TILT_NO_BUTTONS_TOWARD_SELF,
+                noButtonsSideAway.hint);
+
+        LevelMath.Reading noButtonsSideToward = LevelMath.analyze(
+                LevelMath.Mode.SIDE, -c, 0f, -s);
+        assertEquals(LevelMath.Hint.SIDE_TILT_NO_BUTTONS_AWAY_FROM_SELF,
+                noButtonsSideToward.hint);
+    }
+
+    @Test
+    public void sideModeRejectsUprightAndFlatPositions() {
+        LevelMath.Reading upright = LevelMath.analyze(LevelMath.Mode.SIDE, 0f, G, 0f);
+        assertEquals(90f, upright.angleDeg, 0.01f);
+        assertEquals(LevelMath.Hint.SIDE_NOT_ON_EDGE, upright.hint);
+
+        LevelMath.Reading flat = LevelMath.analyze(LevelMath.Mode.SIDE, 0f, 0f, G);
+        assertEquals(90f, flat.angleDeg, 0.01f);
+        assertEquals(LevelMath.Hint.SIDE_NOT_ON_EDGE, flat.hint);
+    }
+
+    @Test
     public void zeroVectorGivesNoAngle() {
         LevelMath.Reading reading = LevelMath.analyze(LevelMath.Mode.HORIZONTAL, 0f, 0f, 0f);
         assertFalse(reading.hasAngle());

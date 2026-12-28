@@ -6,7 +6,7 @@ package com.noillicedert.uroven;
  * экрана: X — вправо, Y — к верхнему краю (разговорный динамик), Z — из экрана.
  */
 public final class LevelMath {
-    public enum Mode { HORIZONTAL, VERTICAL }
+    public enum Mode { HORIZONTAL, VERTICAL, SIDE }
 
     public enum Hint {
         NO_SIGNAL,
@@ -21,7 +21,14 @@ public final class LevelMath {
         VERTICAL_TILT_TOWARD_BUTTONS,
         VERTICAL_TILT_AWAY_FROM_BUTTONS,
         VERTICAL_TILT_TOWARD_SELF,
-        VERTICAL_TILT_AWAY_FROM_SELF
+        VERTICAL_TILT_AWAY_FROM_SELF,
+        SIDE_NOT_ON_EDGE,
+        SIDE_RAISE_TOP,
+        SIDE_LOWER_TOP,
+        SIDE_TILT_BUTTONS_TOWARD_SELF,
+        SIDE_TILT_BUTTONS_AWAY_FROM_SELF,
+        SIDE_TILT_NO_BUTTONS_TOWARD_SELF,
+        SIDE_TILT_NO_BUTTONS_AWAY_FROM_SELF
     }
 
     public static final float ENTER_LEVEL_DEG = 0.20f;
@@ -77,20 +84,43 @@ public final class LevelMath {
             return new Reading(mode, angle, hint);
         }
 
-        float angle = (float) Math.toDegrees(Math.acos(clamp(uy)));
+        if (mode == Mode.VERTICAL) {
+            float angle = (float) Math.toDegrees(Math.acos(clamp(uy)));
+            if (angle > DIRECTION_LIMIT_DEG) {
+                return new Reading(mode, angle,
+                        uy < 0f ? Hint.VERTICAL_INVERTED : Hint.VERTICAL_NOT_UPRIGHT);
+            }
+            Hint hint;
+            if (Math.abs(ux) >= Math.abs(uz)) {
+                // Верх телефона наклонён в сторону кнопок при ux < 0.
+                hint = gx < 0f ? Hint.VERTICAL_TILT_AWAY_FROM_BUTTONS
+                        : Hint.VERTICAL_TILT_TOWARD_BUTTONS;
+            } else {
+                // При uz < 0 верх телефона наклонён к пользователю.
+                hint = gz < 0f ? Hint.VERTICAL_TILT_AWAY_FROM_SELF
+                        : Hint.VERTICAL_TILT_TOWARD_SELF;
+            }
+            return new Reading(mode, angle, hint);
+        }
+
+        // «На боку»: нуль — любая из двух длинных боковых граней внизу.
+        // Ось X при этом направлена вверх или вниз, поэтому берём |ux|.
+        float angle = (float) Math.toDegrees(Math.acos(clamp(Math.abs(ux))));
         if (angle > DIRECTION_LIMIT_DEG) {
-            return new Reading(mode, angle,
-                    uy < 0f ? Hint.VERTICAL_INVERTED : Hint.VERTICAL_NOT_UPRIGHT);
+            return new Reading(mode, angle, Hint.SIDE_NOT_ON_EDGE);
         }
         Hint hint;
-        if (Math.abs(ux) >= Math.abs(uz)) {
-            // Верх телефона наклонён в сторону кнопок при ux < 0.
-            hint = gx < 0f ? Hint.VERTICAL_TILT_AWAY_FROM_BUTTONS
-                    : Hint.VERTICAL_TILT_TOWARD_BUTTONS;
+        if (Math.abs(uy) >= Math.abs(uz)) {
+            // Верх поднят над нулём — его нужно опустить, и наоборот.
+            hint = uy > 0f ? Hint.SIDE_LOWER_TOP : Hint.SIDE_RAISE_TOP;
+        } else if (ux > 0f) {
+            // Левая грань внизу, значит сторона кнопок (правая) сверху.
+            hint = gz < 0f ? Hint.SIDE_TILT_BUTTONS_AWAY_FROM_SELF
+                    : Hint.SIDE_TILT_BUTTONS_TOWARD_SELF;
         } else {
-            // При uz < 0 верх телефона наклонён к пользователю.
-            hint = gz < 0f ? Hint.VERTICAL_TILT_AWAY_FROM_SELF
-                    : Hint.VERTICAL_TILT_TOWARD_SELF;
+            // Правая грань внизу, значит сторона без кнопок (левая) сверху.
+            hint = gz < 0f ? Hint.SIDE_TILT_NO_BUTTONS_AWAY_FROM_SELF
+                    : Hint.SIDE_TILT_NO_BUTTONS_TOWARD_SELF;
         }
         return new Reading(mode, angle, hint);
     }

@@ -77,6 +77,8 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         mode = Prefs.getMode(this);
         if (mode == LevelMath.Mode.VERTICAL) {
             modeGroup.check(R.id.modeVertical);
+        } else if (mode == LevelMath.Mode.SIDE) {
+            modeGroup.check(R.id.modeSide);
         } else {
             modeGroup.check(R.id.modeHorizontal);
         }
@@ -120,8 +122,14 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
 
     private void attachListeners() {
         modeGroup.setOnCheckedChangeListener((group, checkedId) -> {
-            LevelMath.Mode next = checkedId == R.id.modeVertical
-                    ? LevelMath.Mode.VERTICAL : LevelMath.Mode.HORIZONTAL;
+            LevelMath.Mode next;
+            if (checkedId == R.id.modeVertical) {
+                next = LevelMath.Mode.VERTICAL;
+            } else if (checkedId == R.id.modeSide) {
+                next = LevelMath.Mode.SIDE;
+            } else {
+                next = LevelMath.Mode.HORIZONTAL;
+            }
             if (next == mode) {
                 return;
             }
@@ -159,9 +167,14 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     }
 
     private void updateInstruction() {
-        int text = mode == LevelMath.Mode.VERTICAL
-                ? R.string.mode_vertical_instruction
-                : R.string.mode_horizontal_instruction;
+        int text;
+        if (mode == LevelMath.Mode.VERTICAL) {
+            text = R.string.mode_vertical_instruction;
+        } else if (mode == LevelMath.Mode.SIDE) {
+            text = R.string.mode_side_instruction;
+        } else {
+            text = R.string.mode_horizontal_instruction;
+        }
         setTextIfChanged(instructionText, getString(text));
     }
 

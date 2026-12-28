@@ -105,14 +105,20 @@ public class AccessibilityContractTest {
 
                 RadioButton horizontal = activity.findViewById(R.id.modeHorizontal);
                 RadioButton vertical = activity.findViewById(R.id.modeVertical);
+                RadioButton side = activity.findViewById(R.id.modeSide);
                 AccessibilityNodeInfo horizontalInfo = horizontal.createAccessibilityNodeInfo();
                 AccessibilityNodeInfo verticalInfo = vertical.createAccessibilityNodeInfo();
+                AccessibilityNodeInfo sideInfo = side.createAccessibilityNodeInfo();
                 assertTrue(horizontalInfo.isCheckable());
                 assertTrue(verticalInfo.isCheckable());
+                assertTrue(sideInfo.isCheckable());
                 assertTrue(horizontal.isChecked());
                 assertFalse(vertical.isChecked());
+                assertFalse(side.isChecked());
                 assertTrue(horizontal.getHeight() >= Ui.dp(activity, 48));
                 assertTrue(vertical.getHeight() >= Ui.dp(activity, 48));
+                assertTrue(side.getHeight() >= Ui.dp(activity, 48));
+                assertEquals("На боку", side.getText().toString());
 
                 Button speak = activity.findViewById(R.id.speakButton);
                 Button help = activity.findViewById(R.id.helpButton);
@@ -138,6 +144,26 @@ public class AccessibilityContractTest {
             });
         } finally {
             finish(activity);
+        }
+    }
+
+    @Test
+    public void sideModeCanBeSelectedAndShowsItsInstruction() {
+        MainActivity activity = launchMain();
+        try {
+            RadioButton side = activity.findViewById(R.id.modeSide);
+            instrumentation.runOnMainSync(side::performClick);
+            instrumentation.waitForIdleSync();
+            instrumentation.runOnMainSync(() -> {
+                assertTrue(side.isChecked());
+                assertEquals(LevelMath.Mode.SIDE, Prefs.getMode(context));
+                TextView instruction = activity.findViewById(R.id.instructionText);
+                assertEquals(context.getString(R.string.mode_side_instruction),
+                        instruction.getText().toString());
+            });
+        } finally {
+            finish(activity);
+            Prefs.setMode(context, LevelMath.Mode.HORIZONTAL);
         }
     }
 
@@ -237,11 +263,11 @@ public class AccessibilityContractTest {
                 assertTrue(activity.findViewById(R.id.backButton).isClickable());
 
                 int[] headings = {R.id.howHeading, R.id.horizontalHeading, R.id.verticalHeading,
-                        R.id.soundHeading, R.id.accuracyHeading, R.id.lowVisionHeading,
-                        R.id.aboutHeading, R.id.licenseHeading};
+                        R.id.sideHeading, R.id.soundHeading, R.id.accuracyHeading,
+                        R.id.lowVisionHeading, R.id.aboutHeading, R.id.licenseHeading};
                 int[] bodies = {R.id.howBody, R.id.horizontalBody, R.id.verticalBody,
-                        R.id.soundBody, R.id.accuracyBody, R.id.lowVisionBody, R.id.aboutBody,
-                        R.id.licenseBody};
+                        R.id.sideBody, R.id.soundBody, R.id.accuracyBody, R.id.lowVisionBody,
+                        R.id.aboutBody, R.id.licenseBody};
                 for (int id : headings) {
                     TextView view = activity.findViewById(id);
                     assertTrue(view.getText() + " must be a heading", view.isAccessibilityHeading());

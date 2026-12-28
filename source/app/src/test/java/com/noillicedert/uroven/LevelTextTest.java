@@ -66,6 +66,30 @@ public class LevelTextTest {
     }
 
     @Test
+    public void sideMessageUsesSideDeviationAndHint() {
+        float tilt = (float) Math.toRadians(5f);
+        float s = (float) Math.sin(tilt) * 9.81f;
+        float c = (float) Math.cos(tilt) * 9.81f;
+        LevelMath.Reading reading = LevelMath.analyze(LevelMath.Mode.SIDE, c, s, 0f);
+        assertEquals("Отклонение от положения на боку: 5 градусов. Опустите верх телефона.",
+                LevelText.spoken(reading, false));
+        assertEquals("Опустите верх телефона.", LevelText.hint(reading, false));
+    }
+
+    @Test
+    public void sideLevelMessageAndWrongOrientation() {
+        LevelMath.Reading level = LevelMath.analyze(LevelMath.Mode.SIDE, 9.81f, 0f, 0f);
+        assertEquals("Ровно. Отклонение от положения на боку: 0 градусов.",
+                LevelText.spoken(level, true));
+        assertEquals("Ровно", LevelText.hint(level, true));
+
+        LevelMath.Reading upright = LevelMath.analyze(LevelMath.Mode.SIDE, 0f, 9.81f, 0f);
+        assertEquals("Отклонение от положения на боку: 90 градусов. "
+                        + "Поставьте телефон на левую или правую боковую грань экраном к себе.",
+                LevelText.spoken(upright, false));
+    }
+
+    @Test
     public void wrongOrientationMessagesAreSpecific() {
         LevelMath.Reading down = LevelMath.analyze(LevelMath.Mode.HORIZONTAL, 0f, 0f, -9.81f);
         assertEquals("Экран смотрит вниз. Переверните телефон экраном вверх.",

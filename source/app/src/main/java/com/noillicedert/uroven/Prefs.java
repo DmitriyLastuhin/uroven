@@ -35,11 +35,24 @@ public final class Prefs {
 
     public static LevelMath.Mode getMode(Context context) {
         String value = prefs(context).getString(KEY_MODE, "horizontal");
-        return "vertical".equals(value) ? LevelMath.Mode.VERTICAL : LevelMath.Mode.HORIZONTAL;
+        if ("vertical".equals(value)) {
+            return LevelMath.Mode.VERTICAL;
+        }
+        if ("side".equals(value)) {
+            return LevelMath.Mode.SIDE;
+        }
+        return LevelMath.Mode.HORIZONTAL;
     }
 
     public static void setMode(Context context, LevelMath.Mode mode) {
-        String value = mode == LevelMath.Mode.VERTICAL ? "vertical" : "horizontal";
+        String value;
+        if (mode == LevelMath.Mode.VERTICAL) {
+            value = "vertical";
+        } else if (mode == LevelMath.Mode.SIDE) {
+            value = "side";
+        } else {
+            value = "horizontal";
+        }
         prefs(context).edit().putString(KEY_MODE, value).apply();
     }
 }
