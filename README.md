@@ -115,6 +115,8 @@ Copyright © 2026 DmitriyLastuhin.
 [docs/VERIFICATION-1.0.1.md](docs/VERIFICATION-1.0.1.md).
 Проверка режима «На боку» в локальной бете 1.1 — в
 [docs/VERIFICATION-1.1.md](docs/VERIFICATION-1.1.md).
+Проверка нумерованных бет и скрипта `build-beta.ps1` — в
+[docs/VERIFICATION-beta-5.md](docs/VERIFICATION-beta-5.md).
 
 Итоговый APK 1.0:
 
