@@ -135,6 +135,8 @@ Copyright © 2026 DmitriyLastuhin.
 [docs/VERIFICATION-beta-7.md](docs/VERIFICATION-beta-7.md).
 Проверка ускоренного отклика датчика в бете 8 — в
 [docs/VERIFICATION-beta-8.md](docs/VERIFICATION-beta-8.md).
+Проверка горизонтального режима на обеих сторонах телефона в бете 9 — в
+[docs/VERIFICATION-beta-9.md](docs/VERIFICATION-beta-9.md).
 
 Итоговый APK 1.0:
 
