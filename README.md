@@ -179,6 +179,8 @@ Copyright © 2026 DmitriyLastuhin.
 [docs/VERIFICATION-beta-15.md](docs/VERIFICATION-beta-15.md).
 Проверка подсказок по двум осям и подъёма низкой стороны в бете 16 — в
 [docs/VERIFICATION-beta-16.md](docs/VERIFICATION-beta-16.md).
+Проверка зеркалирования сторон при экране вниз в бете 17 — в
+[docs/VERIFICATION-beta-17.md](docs/VERIFICATION-beta-17.md).
 
 Проверка публичного выпуска 2.0 — в
 [docs/VERIFICATION-2.0.md](docs/VERIFICATION-2.0.md).
