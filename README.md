@@ -131,6 +131,8 @@ Copyright © 2026 DmitriyLastuhin.
 [docs/VERIFICATION-beta-6.md](docs/VERIFICATION-beta-6.md).
 Проверка вертикального режима без бокового наклона в бете 7 — в
 [docs/VERIFICATION-beta-7.md](docs/VERIFICATION-beta-7.md).
+Проверка ускоренного отклика датчика в бете 8 — в
+[docs/VERIFICATION-beta-8.md](docs/VERIFICATION-beta-8.md).
 
 Итоговый APK 1.0:
 
