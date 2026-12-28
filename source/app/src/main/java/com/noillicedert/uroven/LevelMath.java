@@ -18,8 +18,6 @@ public final class LevelMath {
         HORIZONTAL_STEEP,
         VERTICAL_INVERTED,
         VERTICAL_NOT_UPRIGHT,
-        VERTICAL_TILT_TOWARD_BUTTONS,
-        VERTICAL_TILT_AWAY_FROM_BUTTONS,
         VERTICAL_TILT_TOWARD_SELF,
         VERTICAL_TILT_AWAY_FROM_SELF,
         SIDE_NOT_ON_EDGE,
@@ -35,6 +33,8 @@ public final class LevelMath {
     public static final float CLICK_RANGE_DEG = 15f;
     /** Минимальная вертикальная составляющая оси X, чтобы считать положение боковым. */
     private static final float SIDE_MIN_AXIS_VERTICAL = 0.10f;
+    /** Минимальная направленная вверх составляющая оси Y для вертикального положения. */
+    private static final float VERTICAL_MIN_AXIS_UP = 0.10f;
 
     public static final class Reading {
         public final Mode mode;
@@ -83,21 +83,22 @@ public final class LevelMath {
         }
 
         if (mode == Mode.VERTICAL) {
-            float angle = (float) Math.toDegrees(Math.acos(clamp(uy)));
+            if (uy < -VERTICAL_MIN_AXIS_UP) {
+                return new Reading(mode, 180f, Hint.VERTICAL_INVERTED);
+            }
+            if (uy < VERTICAL_MIN_AXIS_UP) {
+                // Телефон лежит плашмя или почти лёг на бок: вертикально его не удержать.
+                return new Reading(mode, 90f, Hint.VERTICAL_NOT_UPRIGHT);
+            }
+            // Наклон вбок поворачивает телефон вокруг нормали к экрану и не меняет
+            // uz. Учитываем только наклон верха к себе или от себя.
+            float angle = (float) Math.toDegrees(Math.asin(clamp(Math.abs(uz))));
             if (angle > DIRECTION_LIMIT_DEG) {
-                return new Reading(mode, angle,
-                        uy < 0f ? Hint.VERTICAL_INVERTED : Hint.VERTICAL_NOT_UPRIGHT);
+                return new Reading(mode, angle, Hint.VERTICAL_NOT_UPRIGHT);
             }
-            Hint hint;
-            if (Math.abs(ux) >= Math.abs(uz)) {
-                // Верх телефона наклонён в сторону кнопок при ux < 0.
-                hint = gx < 0f ? Hint.VERTICAL_TILT_AWAY_FROM_BUTTONS
-                        : Hint.VERTICAL_TILT_TOWARD_BUTTONS;
-            } else {
-                // При uz < 0 верх телефона наклонён к пользователю.
-                hint = gz < 0f ? Hint.VERTICAL_TILT_AWAY_FROM_SELF
-                        : Hint.VERTICAL_TILT_TOWARD_SELF;
-            }
+            // При uz < 0 верх телефона наклонён к пользователю.
+            Hint hint = uz < 0f ? Hint.VERTICAL_TILT_AWAY_FROM_SELF
+                    : Hint.VERTICAL_TILT_TOWARD_SELF;
             return new Reading(mode, angle, hint);
         }
 

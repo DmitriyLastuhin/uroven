@@ -55,14 +55,26 @@ public class LevelTextTest {
     }
 
     @Test
-    public void verticalMessageUsesVerticalDeviation() {
+    public void verticalMessageUsesForwardBackDeviation() {
         float tilt = (float) Math.toRadians(3f);
         float s = (float) Math.sin(tilt) * 9.81f;
         float c = (float) Math.cos(tilt) * 9.81f;
-        LevelMath.Reading reading = LevelMath.analyze(LevelMath.Mode.VERTICAL, s, c, 0f);
+        LevelMath.Reading reading = LevelMath.analyze(LevelMath.Mode.VERTICAL, 0f, c, -s);
         String message = LevelText.spoken(reading, false);
         assertTrue(message.startsWith("Отклонение от вертикали: 3 градуса."));
-        assertTrue(message.endsWith("Наклоните верх телефона в сторону кнопок."));
+        assertTrue(message.endsWith("Наклоните верх телефона от себя."));
+    }
+
+    @Test
+    public void verticalSidewaysTiltDoesNotAddAngleOrButtonHint() {
+        float tilt = (float) Math.toRadians(30f);
+        float s = (float) Math.sin(tilt) * 9.81f;
+        float c = (float) Math.cos(tilt) * 9.81f;
+        LevelMath.Reading reading = LevelMath.analyze(LevelMath.Mode.VERTICAL, s, c, 0f);
+        assertEquals(0f, reading.angleDeg, 0.001f);
+        assertEquals("Отклонение от вертикали: 0 градусов. "
+                        + "Наклоните верх телефона к себе.",
+                LevelText.spoken(reading, false));
     }
 
     @Test

@@ -79,10 +79,6 @@ public final class LevelText {
                 return "Телефон перевёрнут. Держите его разговорным динамиком вверх.";
             case VERTICAL_NOT_UPRIGHT:
                 return "Поднимите телефон вертикально, динамиком вверх.";
-            case VERTICAL_TILT_TOWARD_BUTTONS:
-                return "Наклоните верх телефона в сторону кнопок.";
-            case VERTICAL_TILT_AWAY_FROM_BUTTONS:
-                return "Наклоните верх телефона в сторону без кнопок.";
             case VERTICAL_TILT_TOWARD_SELF:
                 return "Наклоните верх телефона к себе.";
             case VERTICAL_TILT_AWAY_FROM_SELF:
@@ -119,8 +115,6 @@ public final class LevelText {
             case HORIZONTAL_RAISE_BOTTOM:
             case HORIZONTAL_RAISE_BUTTONS:
             case HORIZONTAL_RAISE_NO_BUTTONS:
-            case VERTICAL_TILT_TOWARD_BUTTONS:
-            case VERTICAL_TILT_AWAY_FROM_BUTTONS:
             case VERTICAL_TILT_TOWARD_SELF:
             case VERTICAL_TILT_AWAY_FROM_SELF:
             case SIDE_RAISE_TOP:

@@ -68,23 +68,60 @@ public class LevelMathTest {
     }
 
     @Test
-    public void verticalDirectionsUseGravityProjection() {
+    public void verticalModeMeasuresOnlyForwardAndBackwardTilt() {
         float tilt = rad(5f);
         float s = (float) Math.sin(tilt) * G;
         float c = (float) Math.cos(tilt) * G;
 
-        LevelMath.Reading tiltedRight = LevelMath.analyze(LevelMath.Mode.VERTICAL, -s, c, 0f);
-        assertEquals(5f, tiltedRight.angleDeg, 0.01f);
-        assertEquals(LevelMath.Hint.VERTICAL_TILT_AWAY_FROM_BUTTONS, tiltedRight.hint);
-
-        LevelMath.Reading tiltedLeft = LevelMath.analyze(LevelMath.Mode.VERTICAL, s, c, 0f);
-        assertEquals(LevelMath.Hint.VERTICAL_TILT_TOWARD_BUTTONS, tiltedLeft.hint);
-
         LevelMath.Reading tiltedToSelf = LevelMath.analyze(LevelMath.Mode.VERTICAL, 0f, c, -s);
+        assertEquals(5f, tiltedToSelf.angleDeg, 0.01f);
         assertEquals(LevelMath.Hint.VERTICAL_TILT_AWAY_FROM_SELF, tiltedToSelf.hint);
 
         LevelMath.Reading tiltedAway = LevelMath.analyze(LevelMath.Mode.VERTICAL, 0f, c, s);
+        assertEquals(5f, tiltedAway.angleDeg, 0.01f);
         assertEquals(LevelMath.Hint.VERTICAL_TILT_TOWARD_SELF, tiltedAway.hint);
+    }
+
+    @Test
+    public void verticalModeIgnoresSidewaysTilt() {
+        for (float degrees : new float[]{5f, 30f, 60f, 80f}) {
+            float tilt = rad(degrees);
+            float c = (float) Math.cos(tilt) * G;
+            float s = (float) Math.sin(tilt) * G;
+            for (float direction : new float[]{1f, -1f}) {
+                LevelMath.Reading reading = LevelMath.analyze(
+                        LevelMath.Mode.VERTICAL, direction * s, c, 0f);
+                assertEquals("наклон вбок не должен менять угол",
+                        0f, reading.angleDeg, 0.001f);
+                assertEquals(LevelMath.Hint.VERTICAL_TILT_TOWARD_SELF, reading.hint);
+            }
+        }
+    }
+
+    @Test
+    public void verticalModeKeepsForwardBackAngleWhenAlsoTiltedSideways() {
+        float forward = rad(20f);
+        float sideways = rad(70f);
+        float forwardSin = (float) Math.sin(forward);
+        float forwardCos = (float) Math.cos(forward);
+        float sidewaysSin = (float) Math.sin(sideways);
+        float sidewaysCos = (float) Math.cos(sideways);
+
+        for (float sideDirection : new float[]{1f, -1f}) {
+            for (float forwardDirection : new float[]{1f, -1f}) {
+                float gx = sideDirection * sidewaysSin * forwardCos * G;
+                float gy = sidewaysCos * forwardCos * G;
+                float gz = forwardDirection * forwardSin * G;
+                LevelMath.Reading reading =
+                        LevelMath.analyze(LevelMath.Mode.VERTICAL, gx, gy, gz);
+                assertEquals("наклон вбок не входит в угол",
+                        20f, reading.angleDeg, 0.01f);
+                assertEquals(forwardDirection < 0f
+                                ? LevelMath.Hint.VERTICAL_TILT_AWAY_FROM_SELF
+                                : LevelMath.Hint.VERTICAL_TILT_TOWARD_SELF,
+                        reading.hint);
+            }
+        }
     }
 
     @Test
@@ -96,6 +133,27 @@ public class LevelMathTest {
         LevelMath.Reading flat = LevelMath.analyze(LevelMath.Mode.VERTICAL, 0f, 0f, G);
         assertEquals(90f, flat.angleDeg, 0.01f);
         assertEquals(LevelMath.Hint.VERTICAL_NOT_UPRIGHT, flat.hint);
+    }
+
+    @Test
+    public void verticalModeRejectsFlatAndSteepPositions() {
+        LevelMath.Reading flatScreenDown = LevelMath.analyze(LevelMath.Mode.VERTICAL, 0f, 0f, -G);
+        assertEquals(90f, flatScreenDown.angleDeg, 0.01f);
+        assertEquals(LevelMath.Hint.VERTICAL_NOT_UPRIGHT, flatScreenDown.hint);
+
+        float almostSideways = rad(89f);
+        LevelMath.Reading lyingOnSide = LevelMath.analyze(
+                LevelMath.Mode.VERTICAL, (float) Math.sin(almostSideways) * G,
+                (float) Math.cos(almostSideways) * G, 0f);
+        assertEquals(90f, lyingOnSide.angleDeg, 0.01f);
+        assertEquals(LevelMath.Hint.VERTICAL_NOT_UPRIGHT, lyingOnSide.hint);
+
+        float steep = rad(75f);
+        LevelMath.Reading tiltedAway = LevelMath.analyze(
+                LevelMath.Mode.VERTICAL, 0f, (float) Math.cos(steep) * G,
+                (float) Math.sin(steep) * G);
+        assertEquals(75f, tiltedAway.angleDeg, 0.01f);
+        assertEquals(LevelMath.Hint.VERTICAL_NOT_UPRIGHT, tiltedAway.hint);
     }
 
     @Test
