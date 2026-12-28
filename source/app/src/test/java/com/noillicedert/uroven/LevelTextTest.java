@@ -38,20 +38,28 @@ public class LevelTextTest {
     @Test
     public void horizontalTiltGivesAngleAndAction() {
         float tilt = (float) Math.toRadians(5f);
-        LevelMath.Reading reading = LevelMath.analyze(LevelMath.Mode.HORIZONTAL, 0f,
-                (float) Math.sin(tilt) * 9.81f, (float) Math.cos(tilt) * 9.81f);
-        String message = LevelText.spoken(reading, false);
-        assertEquals("Отклонение от горизонтали: 5 градусов. "
-                + "Поднимите сторону разъёма зарядки.", message);
-        assertEquals("Поднимите сторону разъёма зарядки.", LevelText.hint(reading, false));
+        float s = (float) Math.sin(tilt) * 9.81f;
+        float c = (float) Math.cos(tilt) * 9.81f;
+        for (float face : new float[]{1f, -1f}) {
+            LevelMath.Reading reading = LevelMath.analyze(
+                    LevelMath.Mode.HORIZONTAL, 0f, s, face * c);
+            String message = LevelText.spoken(reading, false);
+            assertEquals("Отклонение от горизонтали: 5 градусов. "
+                    + "Поднимите сторону разъёма зарядки.", message);
+            assertEquals("Поднимите сторону разъёма зарядки.",
+                    LevelText.hint(reading, false));
+        }
     }
 
     @Test
     public void levelMessageSaysRovnoFirst() {
-        LevelMath.Reading reading = LevelMath.analyze(LevelMath.Mode.HORIZONTAL, 0f, 0f, 9.81f);
-        assertEquals("Ровно. Отклонение от горизонтали: 0 градусов.",
-                LevelText.spoken(reading, true));
-        assertEquals("Ровно", LevelText.hint(reading, true));
+        for (float face : new float[]{1f, -1f}) {
+            LevelMath.Reading reading = LevelMath.analyze(
+                    LevelMath.Mode.HORIZONTAL, 0f, 0f, face * 9.81f);
+            assertEquals("Ровно. Отклонение от горизонтали: 0 градусов.",
+                    LevelText.spoken(reading, true));
+            assertEquals("Ровно", LevelText.hint(reading, true));
+        }
     }
 
     @Test
@@ -103,13 +111,15 @@ public class LevelTextTest {
 
     @Test
     public void wrongOrientationMessagesAreSpecific() {
-        LevelMath.Reading down = LevelMath.analyze(LevelMath.Mode.HORIZONTAL, 0f, 0f, -9.81f);
-        assertEquals("Экран смотрит вниз. Переверните телефон экраном вверх.",
-                LevelText.spoken(down, false));
-
         LevelMath.Reading inverted = LevelMath.analyze(LevelMath.Mode.VERTICAL, 0f, -9.81f, 0f);
         assertEquals("Телефон перевёрнут. Держите его разговорным динамиком вверх.",
                 LevelText.spoken(inverted, false));
+
+        LevelMath.Reading steep = LevelMath.analyze(
+                LevelMath.Mode.HORIZONTAL, 0f, 9.81f, 0f);
+        assertEquals("Отклонение от горизонтали: 90 градусов. "
+                        + "Положите телефон плашмя экраном вверх или вниз.",
+                LevelText.spoken(steep, false));
     }
 
     @Test

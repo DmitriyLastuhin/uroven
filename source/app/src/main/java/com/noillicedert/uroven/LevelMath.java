@@ -14,7 +14,6 @@ public final class LevelMath {
         HORIZONTAL_RAISE_BOTTOM,
         HORIZONTAL_RAISE_BUTTONS,
         HORIZONTAL_RAISE_NO_BUTTONS,
-        HORIZONTAL_SCREEN_DOWN,
         HORIZONTAL_STEEP,
         VERTICAL_INVERTED,
         VERTICAL_NOT_UPRIGHT,
@@ -65,10 +64,9 @@ public final class LevelMath {
         float uz = gz / length;
 
         if (mode == Mode.HORIZONTAL) {
-            float angle = (float) Math.toDegrees(Math.acos(clamp(uz)));
-            if (uz < -0.02f) {
-                return new Reading(mode, angle, Hint.HORIZONTAL_SCREEN_DOWN);
-            }
+            // Обе стороны телефона — равноправный нуль. Экран вниз позволяет
+            // измерять по передней поверхности, если блок камер мешает спинке.
+            float angle = (float) Math.toDegrees(Math.acos(clamp(Math.abs(uz))));
             if (angle > DIRECTION_LIMIT_DEG) {
                 return new Reading(mode, angle, Hint.HORIZONTAL_STEEP);
             }

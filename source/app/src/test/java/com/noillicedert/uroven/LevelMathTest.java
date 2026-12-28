@@ -14,10 +14,14 @@ public class LevelMathTest {
     }
 
     @Test
-    public void horizontalFlatIsZero() {
-        LevelMath.Reading reading = LevelMath.analyze(LevelMath.Mode.HORIZONTAL, 0f, 0f, G);
-        assertTrue(reading.hasAngle());
-        assertEquals(0f, reading.angleDeg, 0.001f);
+    public void horizontalFlatIsZeroOnEitherFace() {
+        for (float face : new float[]{1f, -1f}) {
+            LevelMath.Reading reading = LevelMath.analyze(
+                    LevelMath.Mode.HORIZONTAL, 0f, 0f, face * G);
+            assertTrue(reading.hasAngle());
+            assertEquals(0f, reading.angleDeg, 0.001f);
+            assertFalse(reading.hint == LevelMath.Hint.HORIZONTAL_STEEP);
+        }
     }
 
     @Test
@@ -28,43 +32,49 @@ public class LevelMathTest {
     }
 
     @Test
-    public void horizontalAngleAndDirectionsFollowUpVector() {
+    public void horizontalAngleAndDirectionsWorkForBothFaces() {
         float tilt = rad(5f);
-        LevelMath.Reading topHigh = LevelMath.analyze(
-                LevelMath.Mode.HORIZONTAL, 0f, (float) Math.sin(tilt) * G,
-                (float) Math.cos(tilt) * G);
-        assertEquals(5f, topHigh.angleDeg, 0.01f);
-        assertEquals(LevelMath.Hint.HORIZONTAL_RAISE_BOTTOM, topHigh.hint);
+        float s = (float) Math.sin(tilt) * G;
+        float c = (float) Math.cos(tilt) * G;
+        for (float face : new float[]{1f, -1f}) {
+            LevelMath.Reading topHigh = LevelMath.analyze(
+                    LevelMath.Mode.HORIZONTAL, 0f, s, face * c);
+            assertEquals(5f, topHigh.angleDeg, 0.01f);
+            assertEquals(LevelMath.Hint.HORIZONTAL_RAISE_BOTTOM, topHigh.hint);
 
-        LevelMath.Reading bottomHigh = LevelMath.analyze(
-                LevelMath.Mode.HORIZONTAL, 0f, -(float) Math.sin(tilt) * G,
-                (float) Math.cos(tilt) * G);
-        assertEquals(LevelMath.Hint.HORIZONTAL_RAISE_TOP, bottomHigh.hint);
+            LevelMath.Reading bottomHigh = LevelMath.analyze(
+                    LevelMath.Mode.HORIZONTAL, 0f, -s, face * c);
+            assertEquals(5f, bottomHigh.angleDeg, 0.01f);
+            assertEquals(LevelMath.Hint.HORIZONTAL_RAISE_TOP, bottomHigh.hint);
 
-        LevelMath.Reading buttonsHigh = LevelMath.analyze(
-                LevelMath.Mode.HORIZONTAL, (float) Math.sin(tilt) * G, 0f,
-                (float) Math.cos(tilt) * G);
-        assertEquals(LevelMath.Hint.HORIZONTAL_RAISE_NO_BUTTONS, buttonsHigh.hint);
+            LevelMath.Reading buttonsHigh = LevelMath.analyze(
+                    LevelMath.Mode.HORIZONTAL, s, 0f, face * c);
+            assertEquals(5f, buttonsHigh.angleDeg, 0.01f);
+            assertEquals(LevelMath.Hint.HORIZONTAL_RAISE_NO_BUTTONS, buttonsHigh.hint);
 
-        LevelMath.Reading noButtonsHigh = LevelMath.analyze(
-                LevelMath.Mode.HORIZONTAL, -(float) Math.sin(tilt) * G, 0f,
-                (float) Math.cos(tilt) * G);
-        assertEquals(LevelMath.Hint.HORIZONTAL_RAISE_BUTTONS, noButtonsHigh.hint);
+            LevelMath.Reading noButtonsHigh = LevelMath.analyze(
+                    LevelMath.Mode.HORIZONTAL, -s, 0f, face * c);
+            assertEquals(5f, noButtonsHigh.angleDeg, 0.01f);
+            assertEquals(LevelMath.Hint.HORIZONTAL_RAISE_BUTTONS, noButtonsHigh.hint);
+        }
     }
 
     @Test
-    public void horizontalWrongSideOrSteepTilt() {
-        LevelMath.Reading screenDown = LevelMath.analyze(
-                LevelMath.Mode.HORIZONTAL, 0f, 0f, -G);
-        assertEquals(180f, screenDown.angleDeg, 0.01f);
-        assertEquals(LevelMath.Hint.HORIZONTAL_SCREEN_DOWN, screenDown.hint);
-
+    public void horizontalSteepTiltIsRecognisedOnEitherFace() {
         float tilt = rad(75f);
-        LevelMath.Reading steep = LevelMath.analyze(
-                LevelMath.Mode.HORIZONTAL, (float) Math.sin(tilt) * G, 0f,
-                (float) Math.cos(tilt) * G);
-        assertEquals(75f, steep.angleDeg, 0.01f);
-        assertEquals(LevelMath.Hint.HORIZONTAL_STEEP, steep.hint);
+        float s = (float) Math.sin(tilt) * G;
+        float c = (float) Math.cos(tilt) * G;
+        for (float face : new float[]{1f, -1f}) {
+            LevelMath.Reading steep = LevelMath.analyze(
+                    LevelMath.Mode.HORIZONTAL, s, 0f, face * c);
+            assertEquals(75f, steep.angleDeg, 0.01f);
+            assertEquals(LevelMath.Hint.HORIZONTAL_STEEP, steep.hint);
+
+            LevelMath.Reading upright = LevelMath.analyze(
+                    LevelMath.Mode.HORIZONTAL, 0f, G, 0f);
+            assertEquals(90f, upright.angleDeg, 0.01f);
+            assertEquals(LevelMath.Hint.HORIZONTAL_STEEP, upright.hint);
+        }
     }
 
     @Test

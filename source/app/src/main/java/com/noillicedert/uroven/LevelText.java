@@ -71,10 +71,8 @@ public final class LevelText {
                 return "Поднимите сторону кнопок.";
             case HORIZONTAL_RAISE_NO_BUTTONS:
                 return "Поднимите сторону без кнопок.";
-            case HORIZONTAL_SCREEN_DOWN:
-                return "Экран смотрит вниз. Переверните телефон экраном вверх.";
             case HORIZONTAL_STEEP:
-                return "Сильный наклон. Положите телефон плашмя экраном вверх.";
+                return "Сильный наклон. Положите телефон плашмя экраном вверх или вниз.";
             case VERTICAL_INVERTED:
                 return "Телефон перевёрнут. Держите его разговорным динамиком вверх.";
             case VERTICAL_NOT_UPRIGHT:
@@ -120,11 +118,9 @@ public final class LevelText {
             case SIDE_RAISE_TOP:
             case SIDE_LOWER_TOP:
                 return deviation + degrees(reading.angleDeg) + ". " + hint(reading, false);
-            case HORIZONTAL_SCREEN_DOWN:
-                return "Экран смотрит вниз. Переверните телефон экраном вверх.";
             case HORIZONTAL_STEEP:
                 return deviation + degrees(reading.angleDeg)
-                        + ". Положите телефон плашмя экраном вверх.";
+                        + ". Положите телефон плашмя экраном вверх или вниз.";
             case VERTICAL_INVERTED:
                 return "Телефон перевёрнут. Держите его разговорным динамиком вверх.";
             case VERTICAL_NOT_UPRIGHT:
