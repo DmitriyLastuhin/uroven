@@ -165,6 +165,8 @@ Copyright © 2026 DmitriyLastuhin.
 [docs/VERIFICATION-beta-11.md](docs/VERIFICATION-beta-11.md).
 Проверка устойчивого нуля и короткого подтверждения кнопки громкости в
 бете 13 — в [docs/VERIFICATION-beta-13.md](docs/VERIFICATION-beta-13.md).
+Проверка увеличенного подтверждения нуля в бете 14 — в
+[docs/VERIFICATION-beta-14.md](docs/VERIFICATION-beta-14.md).
 
 Проверка публичного выпуска 2.0 — в
 [docs/VERIFICATION-2.0.md](docs/VERIFICATION-2.0.md).
