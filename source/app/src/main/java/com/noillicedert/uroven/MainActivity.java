@@ -24,11 +24,6 @@ import com.google.android.material.button.MaterialButton;
 
 /** Главный и единственный рабочий экран уровня. */
 public final class MainActivity extends BaseActivity implements SensorEventListener {
-    /** Новый отсчёт TYPE_GRAVITY уже сглажен системой; лишь немного успокаиваем шум. */
-    private static final float GRAVITY_FILTER = 0.30f;
-    /** Сырой акселерометр содержит линейное ускорение, поэтому фильтр сильнее. */
-    private static final float ACCELEROMETER_FILTER = 0.12f;
-
     private TextView screenTitle;
     private TextView modeHeading;
     private RadioGroup modeGroup;
@@ -45,8 +40,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private Sensor sensor;
     private boolean sensorRegistered;
     private boolean accelerometerFallback;
-    private boolean gravityInitialized;
-    private final float[] gravity = new float[3];
+    private final GravityFilter gravityFilter = new GravityFilter();
 
     private LevelMath.Mode mode = LevelMath.Mode.HORIZONTAL;
     private final LevelDetector levelDetector = new LevelDetector();
@@ -181,7 +175,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private void resetReading() {
         hasReading = false;
         lastReading = null;
-        gravityInitialized = false;
+        gravityFilter.reset();
         levelDetector.reset();
         if (tonePlayer != null) {
             tonePlayer.stop();
@@ -221,13 +215,13 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
             showSensorUnavailable();
             return;
         }
-        gravityInitialized = false;
+        gravityFilter.reset();
         levelDetector.reset();
         hasReading = false;
         lastReading = null;
         showWaiting();
         sensorRegistered = sensorManager.registerListener(
-                this, sensor, SensorManager.SENSOR_DELAY_UI);
+                this, sensor, SensorManager.SENSOR_DELAY_GAME);
         if (!sensorRegistered) {
             showSensorUnavailable();
         }
@@ -245,7 +239,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         }
         hasReading = false;
         lastReading = null;
-        gravityInitialized = false;
+        gravityFilter.reset();
         levelDetector.reset();
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         super.onPause();
@@ -268,20 +262,11 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         if (type != Sensor.TYPE_GRAVITY && type != Sensor.TYPE_ACCELEROMETER) {
             return;
         }
-        if (!gravityInitialized) {
-            gravity[0] = event.values[0];
-            gravity[1] = event.values[1];
-            gravity[2] = event.values[2];
-            gravityInitialized = true;
-        } else {
-            float alpha = type == Sensor.TYPE_ACCELEROMETER
-                    ? ACCELEROMETER_FILTER : GRAVITY_FILTER;
-            gravity[0] += (event.values[0] - gravity[0]) * alpha;
-            gravity[1] += (event.values[1] - gravity[1]) * alpha;
-            gravity[2] += (event.values[2] - gravity[2]) * alpha;
-        }
+        gravityFilter.add(event.values[0], event.values[1], event.values[2],
+                type == Sensor.TYPE_ACCELEROMETER);
 
-        LevelMath.Reading reading = LevelMath.analyze(mode, gravity[0], gravity[1], gravity[2]);
+        LevelMath.Reading reading = LevelMath.analyze(
+                mode, gravityFilter.x(), gravityFilter.y(), gravityFilter.z());
         if (!reading.hasAngle()) {
             return;
         }
