@@ -1,14 +1,13 @@
 # Уровень
 
 Android-приложение-уровень для незрячих и слабовидящих пользователей.
-Версия бета-20 (versionCode 20) — локальная бета с проверенной и отредактированной
-справкой, кликабельными ссылками на лицензию и исходный код, более плотной
-вёрсткой главного экрана, плавными краями непрерывного тона и подсказками
-по обеим осям.
-Публичный выпуск 2.0 содержит предыдущие изменения:
-горизонталь на обеих сторонах, голосовой вызов кнопкой громкости, подсказки
-направления, калибровку нуля и адаптивное сглаживание. Минимальная версия —
-Android 10 (API 29), целевая — Android 17 (API 37).
+Версия 3.0 (versionCode 20) — публичный выпуск. Он включает все изменения
+локальных бет 11–20: непрерывную вибрацию при нуле, подсказки по обеим осям
+и по низкой стороне, независимые от кнопок стороны экрана, их зеркалирование
+экраном вниз, плавное начало и затухание тона, проверенную справку с
+кликабельными ссылками и уплотнённую вёрстку. Предыдущий публичный выпуск 2.0
+остаётся доступен в истории. Минимальная версия — Android 10 (API 29),
+целевая — Android 17 (API 37).
 
 **Свободное программное обеспечение.** Приложение распространяется по
 лицензии [GNU General Public License v3.0 only](LICENSE) (`GPL-3.0-only`),
@@ -17,8 +16,8 @@ Android 10 (API 29), целевая — Android 17 (API 37).
 ## Скачать
 
 Готовый APK лежит в [GitHub Releases](https://github.com/DmitriyLastuhin/uroven/releases/latest).
-Текущий выпуск: [uroven-2.0.apk](https://github.com/DmitriyLastuhin/uroven/releases/download/v2.0/uroven-2.0.apk).
-Контрольная сумма — в [SHA256SUMS.txt](https://github.com/DmitriyLastuhin/uroven/releases/download/v2.0/SHA256SUMS.txt).
+Текущий выпуск: [uroven-3.0.apk](https://github.com/DmitriyLastuhin/uroven/releases/download/v3.0/uroven-3.0.apk).
+Контрольная сумма — в [SHA256SUMS.txt](https://github.com/DmitriyLastuhin/uroven/releases/download/v3.0/SHA256SUMS.txt).
 
 ## Что умеет
 
@@ -193,12 +192,14 @@ Copyright © 2026 DmitriyLastuhin.
 Проверка справки и кликабельных ссылок в бете 20 — в
 [docs/VERIFICATION-beta-20.md](docs/VERIFICATION-beta-20.md).
 
-Проверка публичного выпуска 2.0 — в
+Проверка публичного выпуска 3.0 — в
+[docs/VERIFICATION-3.0.md](docs/VERIFICATION-3.0.md).
+Проверка предыдущего публичного выпуска 2.0 остаётся в
 [docs/VERIFICATION-2.0.md](docs/VERIFICATION-2.0.md).
 
-Итоговый APK 2.0:
+Итоговый APK 3.0:
 
-- размер: 12 609 345 байт;
-- SHA-256: `75b87500d6cfa1bc082031fada459e3c46c32b2ca19e552d0f66cb9e42aad2c5`;
+- размер: 12 617 537 байт;
+- SHA-256: `cf5725c4971e86d18d79a0f62280a157e5ca4d15c0e995eb0d867cf33aac397b`;
 - подпись APK Signature Scheme v3, сертификат `CN=DmitriLastuhin`,
   SHA-256 отпечаток `D3:DC:06:A8:93:03:7C:E8:77:52:E1:D8:5D:A1:A6:9B:F3:13:37:0B:75:E1:CD:F3:DE:96:5C:CC:6A:69:65:E5`.
