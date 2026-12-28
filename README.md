@@ -157,6 +157,8 @@ Copyright © 2026 DmitriyLastuhin.
 Проверка голосового вызова кнопкой, подсказок направления, калибровки и
 адаптивного фильтра в бете 10 — в
 [docs/VERIFICATION-beta-10.md](docs/VERIFICATION-beta-10.md).
+Проверка непрерывной вибрации только при нуле в бете 11 — в
+[docs/VERIFICATION-beta-11.md](docs/VERIFICATION-beta-11.md).
 
 Проверка публичного выпуска 2.0 — в
 [docs/VERIFICATION-2.0.md](docs/VERIFICATION-2.0.md).
