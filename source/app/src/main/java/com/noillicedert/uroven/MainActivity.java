@@ -63,7 +63,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private boolean resumed;
     private boolean soundEnabled;
     private boolean directionHintsEnabled;
-    private float lastGravityZ;
+    private final LevelVibrationController levelVibration = new LevelVibrationController();
     private TonePlayer tonePlayer;
 
     @Override
@@ -214,6 +214,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     }
 
     private void resetReading() {
+        stopLevelVibration();
         hasReading = false;
         lastReading = null;
         gravityFilter.reset();
@@ -252,6 +253,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
             return;
         }
         resumed = true;
+        stopLevelVibration();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (sensor == null || sensorManager == null) {
             showSensorUnavailable();
@@ -274,6 +276,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     protected void onPause() {
         resumed = false;
         cancelVolumeHold();
+        stopLevelVibration();
         if (tonePlayer != null) {
             tonePlayer.stop();
         }
@@ -292,6 +295,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     @Override
     protected void onDestroy() {
         volumeKeyHandler.removeCallbacks(volumeHoldRunnable);
+        stopLevelVibration();
         if (tonePlayer != null) {
             tonePlayer.stop();
         }
@@ -321,11 +325,10 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
             gy = cy;
             gz = cz;
         }
-        lastGravityZ = gz;
-
         LevelMath.Reading reading = LevelMath.analyze(mode, gx, gy, gz);
         if (!reading.hasAngle()) {
             directionCue.reset();
+            stopLevelVibration();
             return;
         }
         lastReading = reading;
@@ -335,6 +338,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
 
         setTextIfChanged(angleReadout, LevelText.readout(reading.angleDeg));
         setTextIfChanged(hintText, LevelText.hint(reading, isLevel));
+        updateLevelVibration(isLevel);
 
         if (soundEnabled && resumed) {
             tonePlayer.setState(isLevel, reading.angleDeg);
@@ -347,12 +351,10 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
                     reading.hint, isLevel, SystemClock.uptimeMillis());
             if (cue != null) {
                 announce(LevelText.hint(reading, false));
-                vibrateBriefly();
             }
         }
         if (justEntered) {
             announce(getString(R.string.level_reached));
-            vibrateLevel();
         }
     }
 
@@ -387,7 +389,6 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private void onVolumeHoldElapsed() {
         if (volumeKeyGesture.fire(SystemClock.uptimeMillis())
                 == VolumeKeyGesture.Action.SPEAK) {
-            vibrateBriefly();
             speakCurrentReading();
         }
     }
@@ -477,27 +478,32 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         }
     }
 
-    private void vibrateLevel() {
-        Vibrator vibrator = defaultVibrator();
-        if (vibrator == null) {
-            return;
-        }
-        if (VibrationPatterns.useScreenDownPattern(mode, lastGravityZ)) {
-            vibrator.vibrate(VibrationEffect.createWaveform(
-                    VibrationPatterns.screenDownTimings(),
-                    VibrationPatterns.screenDownAmplitudes(), -1));
-        } else {
-            vibrator.vibrate(VibrationEffect.createOneShot(
-                    VibrationPatterns.REGULAR_PULSE_MS,
-                    VibrationEffect.DEFAULT_AMPLITUDE));
+    /** Один и тот же непрерывный сигнал для всех режимов и сторон телефона. */
+    private void updateLevelVibration(boolean isLevel) {
+        LevelVibrationController.Action action = levelVibration.update(isLevel);
+        if (action == LevelVibrationController.Action.START) {
+            Vibrator vibrator = defaultVibrator();
+            if (vibrator != null) {
+                vibrator.vibrate(VibrationEffect.createWaveform(
+                        LevelVibration.timings(),
+                        LevelVibration.amplitudes(),
+                        LevelVibration.REPEAT_FROM_START));
+            }
+        } else if (action == LevelVibrationController.Action.STOP) {
+            cancelLevelVibration();
         }
     }
 
-    private void vibrateBriefly() {
+    private void stopLevelVibration() {
+        if (levelVibration.stop() == LevelVibrationController.Action.STOP) {
+            cancelLevelVibration();
+        }
+    }
+
+    private void cancelLevelVibration() {
         Vibrator vibrator = defaultVibrator();
         if (vibrator != null) {
-            vibrator.vibrate(VibrationEffect.createOneShot(
-                    VibrationPatterns.BRIEF_MS, VibrationEffect.DEFAULT_AMPLITUDE));
+            vibrator.cancel();
         }
     }
 
