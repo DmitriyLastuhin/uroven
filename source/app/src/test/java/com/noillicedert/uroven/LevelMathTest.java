@@ -110,38 +110,64 @@ public class LevelMathTest {
     }
 
     @Test
-    public void sideTiltGuidesTopOrRaisedSide() {
+    public void sideModeMeasuresOnlyTopUpOrDownOnEitherEdge() {
         float tilt = rad(5f);
         float s = (float) Math.sin(tilt) * G;
         float c = (float) Math.cos(tilt) * G;
 
-        LevelMath.Reading topUp = LevelMath.analyze(LevelMath.Mode.SIDE, c, s, 0f);
-        assertEquals(5f, topUp.angleDeg, 0.01f);
-        assertEquals(LevelMath.Hint.SIDE_LOWER_TOP, topUp.hint);
+        for (float edge : new float[]{1f, -1f}) {
+            LevelMath.Reading topUp = LevelMath.analyze(LevelMath.Mode.SIDE, edge * c, s, 0f);
+            assertEquals(5f, topUp.angleDeg, 0.01f);
+            assertEquals(LevelMath.Hint.SIDE_LOWER_TOP, topUp.hint);
 
-        LevelMath.Reading topDown = LevelMath.analyze(LevelMath.Mode.SIDE, c, -s, 0f);
-        assertEquals(5f, topDown.angleDeg, 0.01f);
-        assertEquals(LevelMath.Hint.SIDE_RAISE_TOP, topDown.hint);
+            LevelMath.Reading topDown = LevelMath.analyze(LevelMath.Mode.SIDE, edge * c, -s, 0f);
+            assertEquals(5f, topDown.angleDeg, 0.01f);
+            assertEquals(LevelMath.Hint.SIDE_RAISE_TOP, topDown.hint);
+        }
+    }
 
-        LevelMath.Reading buttonsSideAway = LevelMath.analyze(
-                LevelMath.Mode.SIDE, c, 0f, s);
-        assertEquals(5f, buttonsSideAway.angleDeg, 0.01f);
-        assertEquals(LevelMath.Hint.SIDE_TILT_BUTTONS_TOWARD_SELF, buttonsSideAway.hint);
+    @Test
+    public void sideModeIgnoresForwardAndBackwardTilt() {
+        for (float degrees : new float[]{5f, 30f, 45f, 75f}) {
+            float tilt = rad(degrees);
+            float c = (float) Math.cos(tilt) * G;
+            float s = (float) Math.sin(tilt) * G;
+            for (float direction : new float[]{1f, -1f}) {
+                LevelMath.Reading reading = LevelMath.analyze(
+                        LevelMath.Mode.SIDE, c, 0f, direction * s);
+                assertEquals("наклон к себе или от себя не должен менять угол",
+                        0f, reading.angleDeg, 0.001f);
+                assertEquals(LevelMath.Hint.SIDE_RAISE_TOP, reading.hint);
+            }
+        }
+    }
 
-        LevelMath.Reading buttonsSideToward = LevelMath.analyze(
-                LevelMath.Mode.SIDE, c, 0f, -s);
-        assertEquals(LevelMath.Hint.SIDE_TILT_BUTTONS_AWAY_FROM_SELF,
-                buttonsSideToward.hint);
+    @Test
+    public void sideModeKeepsSidewaysAngleWhenLeaningForwardOrBack() {
+        float sideways = rad(20f);
+        float lean = rad(55f);
+        float sidewaysSin = (float) Math.sin(sideways);
+        float sidewaysCos = (float) Math.cos(sideways);
+        float leanSin = (float) Math.sin(lean);
+        float leanCos = (float) Math.cos(lean);
 
-        LevelMath.Reading noButtonsSideAway = LevelMath.analyze(
-                LevelMath.Mode.SIDE, -c, 0f, s);
-        assertEquals(LevelMath.Hint.SIDE_TILT_NO_BUTTONS_TOWARD_SELF,
-                noButtonsSideAway.hint);
-
-        LevelMath.Reading noButtonsSideToward = LevelMath.analyze(
-                LevelMath.Mode.SIDE, -c, 0f, -s);
-        assertEquals(LevelMath.Hint.SIDE_TILT_NO_BUTTONS_AWAY_FROM_SELF,
-                noButtonsSideToward.hint);
+        for (float edge : new float[]{1f, -1f}) {
+            for (float leanDirection : new float[]{1f, -1f}) {
+                for (float topDirection : new float[]{1f, -1f}) {
+                    float gx = edge * sidewaysCos * leanCos * G;
+                    float gy = topDirection * sidewaysSin * G;
+                    float gz = leanDirection * sidewaysCos * leanSin * G;
+                    LevelMath.Reading reading =
+                            LevelMath.analyze(LevelMath.Mode.SIDE, gx, gy, gz);
+                    assertEquals("наклон вокруг боковой грани не входит в угол",
+                            20f, reading.angleDeg, 0.01f);
+                    assertEquals(topDirection > 0f
+                                    ? LevelMath.Hint.SIDE_LOWER_TOP
+                                    : LevelMath.Hint.SIDE_RAISE_TOP,
+                            reading.hint);
+                }
+            }
+        }
     }
 
     @Test
@@ -153,6 +179,17 @@ public class LevelMathTest {
         LevelMath.Reading flat = LevelMath.analyze(LevelMath.Mode.SIDE, 0f, 0f, G);
         assertEquals(90f, flat.angleDeg, 0.01f);
         assertEquals(LevelMath.Hint.SIDE_NOT_ON_EDGE, flat.hint);
+
+        LevelMath.Reading flatScreenDown = LevelMath.analyze(LevelMath.Mode.SIDE, 0f, 0f, -G);
+        assertEquals(90f, flatScreenDown.angleDeg, 0.01f);
+        assertEquals(LevelMath.Hint.SIDE_NOT_ON_EDGE, flatScreenDown.hint);
+
+        float steep = rad(70f);
+        LevelMath.Reading sidewaysTooFar = LevelMath.analyze(
+                LevelMath.Mode.SIDE, (float) Math.cos(steep) * G,
+                (float) Math.sin(steep) * G, 0f);
+        assertEquals(70f, sidewaysTooFar.angleDeg, 0.01f);
+        assertEquals(LevelMath.Hint.SIDE_NOT_ON_EDGE, sidewaysTooFar.hint);
     }
 
     @Test

@@ -24,11 +24,7 @@ public final class LevelMath {
         VERTICAL_TILT_AWAY_FROM_SELF,
         SIDE_NOT_ON_EDGE,
         SIDE_RAISE_TOP,
-        SIDE_LOWER_TOP,
-        SIDE_TILT_BUTTONS_TOWARD_SELF,
-        SIDE_TILT_BUTTONS_AWAY_FROM_SELF,
-        SIDE_TILT_NO_BUTTONS_TOWARD_SELF,
-        SIDE_TILT_NO_BUTTONS_AWAY_FROM_SELF
+        SIDE_LOWER_TOP
     }
 
     public static final float ENTER_LEVEL_DEG = 0.20f;
@@ -37,6 +33,8 @@ public final class LevelMath {
     public static final int MIN_CLICK_INTERVAL_MS = 80;
     public static final int MAX_CLICK_INTERVAL_MS = 1200;
     public static final float CLICK_RANGE_DEG = 15f;
+    /** Минимальная вертикальная составляющая оси X, чтобы считать положение боковым. */
+    private static final float SIDE_MIN_AXIS_VERTICAL = 0.10f;
 
     public static final class Reading {
         public final Mode mode;
@@ -103,25 +101,19 @@ public final class LevelMath {
             return new Reading(mode, angle, hint);
         }
 
-        // «На боку»: нуль — любая из двух длинных боковых граней внизу.
-        // Ось X при этом направлена вверх или вниз, поэтому берём |ux|.
-        float angle = (float) Math.toDegrees(Math.acos(clamp(Math.abs(ux))));
+        // «На боку»: измеряем наклон длинной боковой грани (оси Y) относительно
+        // горизонтали. Наклон экрана к себе или от себя поворачивает телефон
+        // вокруг этой грани, поэтому в угол не входит.
+        float angle = (float) Math.toDegrees(Math.asin(clamp(Math.abs(uy))));
+        if (Math.abs(ux) < SIDE_MIN_AXIS_VERTICAL) {
+            // Телефон лежит плашмя или почти плашмя: боковой грани под ним нет.
+            return new Reading(mode, 90f, Hint.SIDE_NOT_ON_EDGE);
+        }
         if (angle > DIRECTION_LIMIT_DEG) {
             return new Reading(mode, angle, Hint.SIDE_NOT_ON_EDGE);
         }
-        Hint hint;
-        if (Math.abs(uy) >= Math.abs(uz)) {
-            // Верх поднят над нулём — его нужно опустить, и наоборот.
-            hint = uy > 0f ? Hint.SIDE_LOWER_TOP : Hint.SIDE_RAISE_TOP;
-        } else if (ux > 0f) {
-            // Левая грань внизу, значит сторона кнопок (правая) сверху.
-            hint = gz < 0f ? Hint.SIDE_TILT_BUTTONS_AWAY_FROM_SELF
-                    : Hint.SIDE_TILT_BUTTONS_TOWARD_SELF;
-        } else {
-            // Правая грань внизу, значит сторона без кнопок (левая) сверху.
-            hint = gz < 0f ? Hint.SIDE_TILT_NO_BUTTONS_AWAY_FROM_SELF
-                    : Hint.SIDE_TILT_NO_BUTTONS_TOWARD_SELF;
-        }
+        // Верх поднят над нулём — его нужно опустить, и наоборот.
+        Hint hint = uy > 0f ? Hint.SIDE_LOWER_TOP : Hint.SIDE_RAISE_TOP;
         return new Reading(mode, angle, hint);
     }
 

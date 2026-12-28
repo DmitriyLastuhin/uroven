@@ -93,14 +93,6 @@ public final class LevelText {
                 return "Поднимите верх телефона.";
             case SIDE_LOWER_TOP:
                 return "Опустите верх телефона.";
-            case SIDE_TILT_BUTTONS_TOWARD_SELF:
-                return "Наклоните сторону кнопок к себе.";
-            case SIDE_TILT_BUTTONS_AWAY_FROM_SELF:
-                return "Наклоните сторону кнопок от себя.";
-            case SIDE_TILT_NO_BUTTONS_TOWARD_SELF:
-                return "Наклоните сторону без кнопок к себе.";
-            case SIDE_TILT_NO_BUTTONS_AWAY_FROM_SELF:
-                return "Наклоните сторону без кнопок от себя.";
             default:
                 return "Ожидаю показания датчика.";
         }
@@ -133,10 +125,6 @@ public final class LevelText {
             case VERTICAL_TILT_AWAY_FROM_SELF:
             case SIDE_RAISE_TOP:
             case SIDE_LOWER_TOP:
-            case SIDE_TILT_BUTTONS_TOWARD_SELF:
-            case SIDE_TILT_BUTTONS_AWAY_FROM_SELF:
-            case SIDE_TILT_NO_BUTTONS_TOWARD_SELF:
-            case SIDE_TILT_NO_BUTTONS_AWAY_FROM_SELF:
                 return deviation + degrees(reading.angleDeg) + ". " + hint(reading, false);
             case HORIZONTAL_SCREEN_DOWN:
                 return "Экран смотрит вниз. Переверните телефон экраном вверх.";
