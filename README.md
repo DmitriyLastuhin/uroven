@@ -169,6 +169,8 @@ Copyright © 2026 DmitriyLastuhin.
 бете 13 — в [docs/VERIFICATION-beta-13.md](docs/VERIFICATION-beta-13.md).
 Проверка увеличенного подтверждения нуля в бете 14 — в
 [docs/VERIFICATION-beta-14.md](docs/VERIFICATION-beta-14.md).
+Проверка немедленной вибрации при нуле в бете 15 — в
+[docs/VERIFICATION-beta-15.md](docs/VERIFICATION-beta-15.md).
 
 Проверка публичного выпуска 2.0 — в
 [docs/VERIFICATION-2.0.md](docs/VERIFICATION-2.0.md).
