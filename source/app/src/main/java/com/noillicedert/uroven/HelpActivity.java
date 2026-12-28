@@ -15,7 +15,9 @@ public final class HelpActivity extends BaseActivity {
             R.id.verticalHeading,
             R.id.sideHeading,
             R.id.soundHeading,
+            R.id.directionHeading,
             R.id.accuracyHeading,
+            R.id.calibrationHeading,
             R.id.lowVisionHeading,
             R.id.aboutHeading,
             R.id.licenseHeading
@@ -27,7 +29,9 @@ public final class HelpActivity extends BaseActivity {
             R.id.verticalBody,
             R.id.sideBody,
             R.id.soundBody,
+            R.id.directionBody,
             R.id.accuracyBody,
+            R.id.calibrationBody,
             R.id.lowVisionBody,
             R.id.aboutBody,
             R.id.licenseBody

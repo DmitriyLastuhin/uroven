@@ -6,11 +6,17 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Instrumentation;
+import android.app.UiAutomation;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.media.AudioManager;
+import android.os.SystemClock;
 import android.util.Log;
 import android.util.TypedValue;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.widget.RadioButton;
@@ -25,6 +31,8 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.util.concurrent.atomic.AtomicReference;
+
 /** Проверка контракта доступности на живом дереве представлений. */
 @RunWith(AndroidJUnit4.class)
 public class AccessibilityContractTest {
@@ -38,6 +46,8 @@ public class AccessibilityContractTest {
         context = instrumentation.getTargetContext();
         Prefs.setLowVision(context, false);
         Prefs.setSoundEnabled(context, false);
+        Prefs.setDirectionHintsEnabled(context, false);
+        Prefs.clearCalibrationReference(context);
         Prefs.setMode(context, LevelMath.Mode.HORIZONTAL);
     }
 
@@ -45,6 +55,8 @@ public class AccessibilityContractTest {
     public void tearDown() {
         Prefs.setLowVision(context, false);
         Prefs.setSoundEnabled(context, false);
+        Prefs.setDirectionHintsEnabled(context, false);
+        Prefs.clearCalibrationReference(context);
         Prefs.setMode(context, LevelMath.Mode.HORIZONTAL);
     }
 
@@ -130,17 +142,34 @@ public class AccessibilityContractTest {
                 assertNull(help.getContentDescription());
 
                 SwitchCompat sound = activity.findViewById(R.id.soundSwitch);
+                SwitchCompat directionHints =
+                        activity.findViewById(R.id.directionHintsSwitch);
                 SwitchCompat lowVision = activity.findViewById(R.id.lowVisionSwitch);
                 assertTrue(sound.createAccessibilityNodeInfo().isCheckable());
+                assertTrue(directionHints.createAccessibilityNodeInfo().isCheckable());
                 assertTrue(lowVision.createAccessibilityNodeInfo().isCheckable());
                 assertFalse(sound.isChecked());
+                assertFalse(directionHints.isChecked());
                 assertFalse(lowVision.isChecked());
                 assertTrue(sound.getHeight() >= Ui.dp(activity, 48));
+                assertTrue(directionHints.getHeight() >= Ui.dp(activity, 48));
                 assertTrue(lowVision.getHeight() >= Ui.dp(activity, 48));
                 assertEquals("Звуковое наведение", sound.getText().toString());
+                assertEquals("Подсказки направления", directionHints.getText().toString());
                 assertEquals("Режим для слабовидящих", lowVision.getText().toString());
                 assertNull(sound.getContentDescription());
+                assertNull(directionHints.getContentDescription());
                 assertNull(lowVision.getContentDescription());
+
+                Button calibrate = activity.findViewById(R.id.calibrateButton);
+                Button resetCalibration =
+                        activity.findViewById(R.id.resetCalibrationButton);
+                assertEquals("Запомнить нулевое положение",
+                        calibrate.getText().toString());
+                assertTrue(calibrate.getHeight() >= Ui.dp(activity, 56));
+                assertTrue(calibrate.isClickable());
+                assertEquals(View.VISIBLE, calibrate.getVisibility());
+                assertEquals(View.GONE, resetCalibration.getVisibility());
             });
         } finally {
             finish(activity);
@@ -157,6 +186,8 @@ public class AccessibilityContractTest {
             instrumentation.runOnMainSync(() -> {
                 assertTrue(side.isChecked());
                 assertEquals(LevelMath.Mode.SIDE, Prefs.getMode(context));
+                assertEquals(View.GONE,
+                        activity.findViewById(R.id.calibrateButton).getVisibility());
                 TextView instruction = activity.findViewById(R.id.instructionText);
                 assertEquals(context.getString(R.string.mode_side_instruction),
                         instruction.getText().toString());
@@ -265,10 +296,12 @@ public class AccessibilityContractTest {
                 assertTrue(activity.findViewById(R.id.backButton).isClickable());
 
                 int[] headings = {R.id.howHeading, R.id.horizontalHeading, R.id.verticalHeading,
-                        R.id.sideHeading, R.id.soundHeading, R.id.accuracyHeading,
-                        R.id.lowVisionHeading, R.id.aboutHeading, R.id.licenseHeading};
+                        R.id.sideHeading, R.id.soundHeading, R.id.directionHeading,
+                        R.id.accuracyHeading, R.id.calibrationHeading, R.id.lowVisionHeading,
+                        R.id.aboutHeading, R.id.licenseHeading};
                 int[] bodies = {R.id.howBody, R.id.horizontalBody, R.id.verticalBody,
-                        R.id.sideBody, R.id.soundBody, R.id.accuracyBody, R.id.lowVisionBody,
+                        R.id.sideBody, R.id.soundBody, R.id.directionBody,
+                        R.id.accuracyBody, R.id.calibrationBody, R.id.lowVisionBody,
                         R.id.aboutBody, R.id.licenseBody};
                 for (int id : headings) {
                     TextView view = activity.findViewById(id);
@@ -294,6 +327,130 @@ public class AccessibilityContractTest {
         } finally {
             instrumentation.runOnMainSync(activity::finish);
             instrumentation.waitForIdleSync();
+        }
+    }
+
+    @Test
+    public void calibrationControlsFollowStoredReferenceAndMode() {
+        Prefs.setCalibrationReference(context, 0f, 0.5f, 9.8f);
+        MainActivity activity = launchMain();
+        Button calibrate = activity.findViewById(R.id.calibrateButton);
+        Button reset = activity.findViewById(R.id.resetCalibrationButton);
+        try {
+            instrumentation.runOnMainSync(() -> {
+                assertEquals(View.VISIBLE, calibrate.getVisibility());
+                assertEquals(View.VISIBLE, reset.getVisibility());
+                assertTrue(reset.getHeight() >= Ui.dp(activity, 56));
+            });
+
+            RadioButton side = activity.findViewById(R.id.modeSide);
+            instrumentation.runOnMainSync(side::performClick);
+            instrumentation.waitForIdleSync();
+            instrumentation.runOnMainSync(() -> {
+                assertEquals(View.GONE, calibrate.getVisibility());
+                assertEquals(View.VISIBLE, reset.getVisibility());
+            });
+
+            instrumentation.runOnMainSync(reset::performClick);
+            instrumentation.waitForIdleSync();
+            instrumentation.runOnMainSync(() -> {
+                assertEquals(View.GONE, reset.getVisibility());
+                assertNull(Prefs.getCalibrationReference(context));
+            });
+        } finally {
+            finish(activity);
+        }
+    }
+
+    @Test
+    public void directionHintsSettingIsRestoredAndSaved() {
+        Prefs.setDirectionHintsEnabled(context, true);
+        MainActivity activity = launchMain();
+        try {
+            SwitchCompat directionHints =
+                    activity.findViewById(R.id.directionHintsSwitch);
+            instrumentation.runOnMainSync(() -> assertTrue(directionHints.isChecked()));
+            instrumentation.runOnMainSync(directionHints::performClick);
+            instrumentation.waitForIdleSync();
+            instrumentation.runOnMainSync(() -> {
+                assertFalse(directionHints.isChecked());
+                assertFalse(Prefs.areDirectionHintsEnabled(context));
+            });
+        } finally {
+            finish(activity);
+        }
+    }
+
+    @Test
+    public void volumeHoldAnnouncesReadingAndShortPressStillChangesVolume() throws Exception {
+        MainActivity activity = launchMain();
+        UiAutomation automation = instrumentation.getUiAutomation();
+        AtomicReference<String> announcement = new AtomicReference<>();
+        automation.setOnAccessibilityEventListener(event -> {
+            if (event.getEventType() == AccessibilityEvent.TYPE_ANNOUNCEMENT
+                    && context.getPackageName().contentEquals(event.getPackageName())) {
+                CharSequence text = event.getText().isEmpty()
+                        ? null : event.getText().get(0);
+                if (text != null) {
+                    announcement.set(text.toString());
+                }
+            }
+        });
+        AudioManager audio = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+        int originalVolume = audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+        try {
+            long deadline = SystemClock.uptimeMillis() + 3000L;
+            String readout = "";
+            while (SystemClock.uptimeMillis() < deadline) {
+                String[] current = new String[1];
+                instrumentation.runOnMainSync(() -> current[0] =
+                        ((TextView) activity.findViewById(R.id.angleReadout))
+                                .getText().toString());
+                readout = current[0];
+                if (!readout.contains("—")) {
+                    break;
+                }
+                Thread.sleep(50L);
+            }
+            assertFalse("показание должно появиться до проверки клавиши",
+                    readout.contains("—"));
+
+            long downTime = SystemClock.uptimeMillis();
+            assertTrue(automation.injectInputEvent(new KeyEvent(
+                    downTime, downTime, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP, 0),
+                    true));
+            Thread.sleep(VolumeKeyGesture.HOLD_MS + 250L);
+            long upTime = SystemClock.uptimeMillis();
+            assertTrue(automation.injectInputEvent(new KeyEvent(
+                    upTime, upTime, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_UP, 0), true));
+
+            deadline = SystemClock.uptimeMillis() + 2000L;
+            while (announcement.get() == null && SystemClock.uptimeMillis() < deadline) {
+                Thread.sleep(50L);
+            }
+            String spoken = announcement.get();
+            assertTrue("удержание должно назвать текущий наклон, получено: " + spoken,
+                    spoken != null && (spoken.contains("Отклонение") || spoken.startsWith("Ровно")));
+            assertEquals("при удержании громкость не меняется",
+                    originalVolume, audio.getStreamVolume(AudioManager.STREAM_MUSIC));
+
+            int direction = originalVolume > 0 ? KeyEvent.KEYCODE_VOLUME_DOWN
+                    : KeyEvent.KEYCODE_VOLUME_UP;
+            long shortDown = SystemClock.uptimeMillis();
+            assertTrue(automation.injectInputEvent(new KeyEvent(
+                    shortDown, shortDown, KeyEvent.ACTION_DOWN, direction, 0), true));
+            Thread.sleep(110L);
+            long shortUp = SystemClock.uptimeMillis();
+            assertTrue(automation.injectInputEvent(new KeyEvent(
+                    shortUp, shortUp, KeyEvent.ACTION_UP, direction, 0), true));
+            Thread.sleep(250L);
+            int expected = originalVolume + (originalVolume > 0 ? -1 : 1);
+            assertEquals("короткое нажатие меняет громкость на один шаг",
+                    expected, audio.getStreamVolume(AudioManager.STREAM_MUSIC));
+        } finally {
+            automation.setOnAccessibilityEventListener(null);
+            audio.setStreamVolume(AudioManager.STREAM_MUSIC, originalVolume, 0);
+            finish(activity);
         }
     }
 }

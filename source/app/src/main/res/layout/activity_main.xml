@@ -124,6 +124,23 @@
                 android:text="@string/sound_short_hint" />
 
             <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/directionHintsSwitch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:minHeight="56dp"
+                android:text="@string/direction_hints"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="18sp" />
+
+            <TextView
+                android:id="@+id/directionHintsHint"
+                style="@style/TextAppearance.Uroven.Secondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/direction_hints_short_hint" />
+
+            <androidx.appcompat.widget.SwitchCompat
                 android:id="@+id/lowVisionSwitch"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -132,6 +149,23 @@
                 android:text="@string/low_vision_mode"
                 android:textColor="?android:attr/textColorPrimary"
                 android:textSize="18sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/calibrateButton"
+                style="@style/Widget.Uroven.Button.Outlined"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/calibrate_zero" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/resetCalibrationButton"
+                style="@style/Widget.Uroven.Button.Outlined"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/reset_calibration"
+                android:visibility="gone" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/helpButton"

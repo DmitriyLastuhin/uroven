@@ -13,8 +13,8 @@ android {
         applicationId = "com.noillicedert.uroven"
         minSdk = 29
         targetSdk = 37
-        versionCode = 9
-        versionName = "бета-9"
+        versionCode = 10
+        versionName = "бета-10"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

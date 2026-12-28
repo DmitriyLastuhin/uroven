@@ -8,7 +8,11 @@ public final class Prefs {
     private static final String FILE = "uroven_prefs";
     private static final String KEY_LOW_VISION = "low_vision";
     private static final String KEY_SOUND = "sound_enabled";
+    private static final String KEY_DIRECTION_HINTS = "direction_hints";
     private static final String KEY_MODE = "mode";
+    private static final String KEY_CALIBRATION_X = "calibration_x";
+    private static final String KEY_CALIBRATION_Y = "calibration_y";
+    private static final String KEY_CALIBRATION_Z = "calibration_z";
 
     private Prefs() {
     }
@@ -31,6 +35,43 @@ public final class Prefs {
 
     public static void setSoundEnabled(Context context, boolean enabled) {
         prefs(context).edit().putBoolean(KEY_SOUND, enabled).apply();
+    }
+
+    public static boolean areDirectionHintsEnabled(Context context) {
+        return prefs(context).getBoolean(KEY_DIRECTION_HINTS, false);
+    }
+
+    public static void setDirectionHintsEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_DIRECTION_HINTS, enabled).apply();
+    }
+
+    /** @return сохранённый опорный вектор или null, если калибровка выключена. */
+    public static float[] getCalibrationReference(Context context) {
+        SharedPreferences store = prefs(context);
+        if (!store.contains(KEY_CALIBRATION_X)) {
+            return null;
+        }
+        return new float[]{
+                store.getFloat(KEY_CALIBRATION_X, 0f),
+                store.getFloat(KEY_CALIBRATION_Y, 0f),
+                store.getFloat(KEY_CALIBRATION_Z, 1f)
+        };
+    }
+
+    public static void setCalibrationReference(Context context, float x, float y, float z) {
+        prefs(context).edit()
+                .putFloat(KEY_CALIBRATION_X, x)
+                .putFloat(KEY_CALIBRATION_Y, y)
+                .putFloat(KEY_CALIBRATION_Z, z)
+                .apply();
+    }
+
+    public static void clearCalibrationReference(Context context) {
+        prefs(context).edit()
+                .remove(KEY_CALIBRATION_X)
+                .remove(KEY_CALIBRATION_Y)
+                .remove(KEY_CALIBRATION_Z)
+                .apply();
     }
 
     public static LevelMath.Mode getMode(Context context) {

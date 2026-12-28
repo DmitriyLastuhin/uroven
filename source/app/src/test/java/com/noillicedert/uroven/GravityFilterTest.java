@@ -25,39 +25,64 @@ public class GravityFilterTest {
     }
 
     @Test
-    public void gravityStepReachesNinetyPercentInThreeSamples() {
+    public void largeGravityStepUsesFastResponse() {
         GravityFilter filter = new GravityFilter();
         filter.add(0f, G, 0f, false);
 
         filter.add(G, 0f, 0f, false);
-        filter.add(G, 0f, 0f, false);
-        assertEquals(84f, filter.x() / G * 100f, 0.01f);
-        assertTrue("после двух отсчётов отклик ещё меньше 90%",
-                filter.x() / G < 0.90f);
+        assertEquals(0.80f * G, filter.x(), 0.001f);
+        assertEquals(0.20f * G, filter.y(), 0.001f);
 
         filter.add(G, 0f, 0f, false);
-        assertTrue("за три отсчёта должно прийти не меньше 90% изменения",
-                filter.x() / G >= 0.90f);
-        assertEquals(93.6f, filter.x() / G * 100f, 0.01f);
-        assertEquals(6.4f, filter.y() / G * 100f, 0.01f);
-        assertEquals(0f, filter.z(), 0.0001f);
+        assertEquals(0.96f * G, filter.x(), 0.001f);
+        assertEquals(0.04f * G, filter.y(), 0.001f);
     }
 
     @Test
-    public void accelerometerStepReachesNinetyPercentInSevenSamples() {
+    public void tinyGravityNoiseIsSmoothedMoreThanBefore() {
+        GravityFilter filter = new GravityFilter();
+        filter.add(0f, G, 0f, false);
+        filter.add(0.02f, G, 0f, false);
+
+        assertEquals("шум 0,02 м/с² получает вес 0,35, а не 0,60",
+                0.007f, filter.x(), 0.0001f);
+        assertEquals(GravityFilter.GRAVITY_SMALL_ALPHA,
+                GravityFilter.alphaFor(0.02f, false), 0.0001f);
+    }
+
+    @Test
+    public void gravityWeightGrowsSmoothlyWithDelta() {
+        assertEquals(0.35f, GravityFilter.alphaFor(0f, false), 0.0001f);
+        assertEquals(0.35f, GravityFilter.alphaFor(0.03f, false), 0.0001f);
+        assertEquals(0.575f, GravityFilter.alphaFor(0.055f, false), 0.0001f);
+        assertEquals(0.80f, GravityFilter.alphaFor(0.08f, false), 0.0001f);
+        assertEquals(0.80f, GravityFilter.alphaFor(1f, false), 0.0001f);
+    }
+
+    @Test
+    public void largeAccelerometerStepAlsoRespondsFaster() {
         GravityFilter filter = new GravityFilter();
         filter.add(0f, G, 0f, true);
-
-        for (int i = 0; i < 6; i++) {
-            filter.add(G, 0f, 0f, true);
-        }
-        assertTrue("после шести отсчётов отклик ещё меньше 90%",
-                filter.x() / G < 0.90f);
+        filter.add(G, 0f, 0f, true);
+        assertEquals(0.65f * G, filter.x(), 0.001f);
 
         filter.add(G, 0f, 0f, true);
-        assertTrue("за семь отсчётов должно прийти не меньше 90% изменения",
+        assertTrue("после двух отсчётов ещё меньше 90%",
+                filter.x() / G < 0.90f);
+        filter.add(G, 0f, 0f, true);
+        assertEquals(0.9571f, filter.x() / G, 0.001f);
+        assertTrue("трёх отсчётов достаточно для 90%",
                 filter.x() / G >= 0.90f);
-        assertEquals(91.7647f, filter.x() / G * 100f, 0.01f);
+    }
+
+    @Test
+    public void accelerometerKeepsStrongerSmoothingAtSmallDelta() {
+        assertEquals(0.20f, GravityFilter.alphaFor(0.04f, true), 0.0001f);
+        assertEquals(0.65f, GravityFilter.alphaFor(0.40f, true), 0.0001f);
+        GravityFilter filter = new GravityFilter();
+        filter.add(0f, G, 0f, true);
+        filter.add(0.04f, G, 0f, true);
+        assertEquals(0.008f, filter.x(), 0.0001f);
     }
 
     @Test

@@ -117,6 +117,21 @@
                 android:text="@string/help_sound_body" />
 
             <TextView
+                android:id="@+id/directionHeading"
+                style="@style/TextAppearance.Uroven.SectionTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="@string/help_direction_heading" />
+
+            <TextView
+                android:id="@+id/directionBody"
+                style="@style/TextAppearance.Uroven.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/help_direction_body" />
+
+            <TextView
                 android:id="@+id/accuracyHeading"
                 style="@style/TextAppearance.Uroven.SectionTitle"
                 android:layout_width="match_parent"
@@ -130,6 +145,21 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/help_accuracy_body" />
+
+            <TextView
+                android:id="@+id/calibrationHeading"
+                style="@style/TextAppearance.Uroven.SectionTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="@string/help_calibration_heading" />
+
+            <TextView
+                android:id="@+id/calibrationBody"
+                style="@style/TextAppearance.Uroven.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/help_calibration_body" />
 
             <TextView
                 android:id="@+id/lowVisionHeading"

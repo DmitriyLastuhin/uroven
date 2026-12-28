@@ -6,12 +6,17 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
 import android.text.TextUtils;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.RadioGroup;
@@ -33,7 +38,11 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private MaterialButton speakButton;
     private SwitchCompat soundSwitch;
     private TextView soundHint;
+    private SwitchCompat directionHintsSwitch;
+    private TextView directionHintsHint;
     private SwitchCompat lowVisionSwitch;
+    private MaterialButton calibrateButton;
+    private MaterialButton resetCalibrationButton;
     private MaterialButton helpButton;
 
     private SensorManager sensorManager;
@@ -41,6 +50,11 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private boolean sensorRegistered;
     private boolean accelerometerFallback;
     private final GravityFilter gravityFilter = new GravityFilter();
+    private final TiltCalibration calibration = new TiltCalibration();
+    private final DirectionCue directionCue = new DirectionCue();
+    private final VolumeKeyGesture volumeKeyGesture = new VolumeKeyGesture();
+    private final Handler volumeKeyHandler = new Handler(Looper.getMainLooper());
+    private final Runnable volumeHoldRunnable = this::onVolumeHoldElapsed;
 
     private LevelMath.Mode mode = LevelMath.Mode.HORIZONTAL;
     private final LevelDetector levelDetector = new LevelDetector();
@@ -48,6 +62,8 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private boolean hasReading;
     private boolean resumed;
     private boolean soundEnabled;
+    private boolean directionHintsEnabled;
+    private float lastGravityZ;
     private TonePlayer tonePlayer;
 
     @Override
@@ -77,6 +93,11 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
             modeGroup.check(R.id.modeHorizontal);
         }
         updateInstruction();
+        float[] calibrationReference = Prefs.getCalibrationReference(this);
+        if (calibrationReference != null && !calibration.setReference(
+                calibrationReference[0], calibrationReference[1], calibrationReference[2])) {
+            Prefs.clearCalibrationReference(this);
+        }
 
         soundEnabled = sensor != null && Prefs.isSoundEnabled(this);
         soundSwitch.setChecked(soundEnabled);
@@ -86,7 +107,10 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         } else {
             showWaiting();
         }
+        directionHintsEnabled = Prefs.areDirectionHintsEnabled(this);
+        directionHintsSwitch.setChecked(directionHintsEnabled);
         lowVisionSwitch.setChecked(Prefs.isLowVision(this));
+        updateCalibrationControls();
 
         attachListeners();
     }
@@ -101,7 +125,11 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         speakButton = findViewById(R.id.speakButton);
         soundSwitch = findViewById(R.id.soundSwitch);
         soundHint = findViewById(R.id.soundHint);
+        directionHintsSwitch = findViewById(R.id.directionHintsSwitch);
+        directionHintsHint = findViewById(R.id.directionHintsHint);
         lowVisionSwitch = findViewById(R.id.lowVisionSwitch);
+        calibrateButton = findViewById(R.id.calibrateButton);
+        resetCalibrationButton = findViewById(R.id.resetCalibrationButton);
         helpButton = findViewById(R.id.helpButton);
     }
 
@@ -112,6 +140,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         Ui.makeActiveText(angleReadout);
         Ui.makeActiveText(hintText);
         Ui.makeActiveText(soundHint);
+        Ui.makeActiveText(directionHintsHint);
     }
 
     private void attachListeners() {
@@ -130,6 +159,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
             mode = next;
             Prefs.setMode(this, mode);
             updateInstruction();
+            updateCalibrationControls();
             resetReading();
         });
 
@@ -155,7 +185,18 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
             recreate();
         });
 
+        directionHintsSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (isChecked == directionHintsEnabled) {
+                return;
+            }
+            directionHintsEnabled = isChecked;
+            Prefs.setDirectionHintsEnabled(this, isChecked);
+            directionCue.reset();
+        });
+
         speakButton.setOnClickListener(v -> speakCurrentReading());
+        calibrateButton.setOnClickListener(v -> calibrateZero());
+        resetCalibrationButton.setOnClickListener(v -> resetCalibration());
         helpButton.setOnClickListener(v ->
                 startActivity(new Intent(this, HelpActivity.class)));
     }
@@ -176,6 +217,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         hasReading = false;
         lastReading = null;
         gravityFilter.reset();
+        directionCue.reset();
         levelDetector.reset();
         if (tonePlayer != null) {
             tonePlayer.stop();
@@ -216,6 +258,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
             return;
         }
         gravityFilter.reset();
+        directionCue.reset();
         levelDetector.reset();
         hasReading = false;
         lastReading = null;
@@ -230,6 +273,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     @Override
     protected void onPause() {
         resumed = false;
+        cancelVolumeHold();
         if (tonePlayer != null) {
             tonePlayer.stop();
         }
@@ -247,6 +291,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
 
     @Override
     protected void onDestroy() {
+        volumeKeyHandler.removeCallbacks(volumeHoldRunnable);
         if (tonePlayer != null) {
             tonePlayer.stop();
         }
@@ -265,9 +310,22 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         gravityFilter.add(event.values[0], event.values[1], event.values[2],
                 type == Sensor.TYPE_ACCELEROMETER);
 
-        LevelMath.Reading reading = LevelMath.analyze(
-                mode, gravityFilter.x(), gravityFilter.y(), gravityFilter.z());
+        float gx = gravityFilter.x();
+        float gy = gravityFilter.y();
+        float gz = gravityFilter.z();
+        if (calibration.isActive()) {
+            float cx = calibration.x(gx, gy, gz);
+            float cy = calibration.y(gx, gy, gz);
+            float cz = calibration.z(gx, gy, gz);
+            gx = cx;
+            gy = cy;
+            gz = cz;
+        }
+        lastGravityZ = gz;
+
+        LevelMath.Reading reading = LevelMath.analyze(mode, gx, gy, gz);
         if (!reading.hasAngle()) {
+            directionCue.reset();
             return;
         }
         lastReading = reading;
@@ -284,6 +342,14 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
                 tonePlayer.start();
             }
         }
+        if (directionHintsEnabled) {
+            LevelMath.Hint cue = directionCue.update(
+                    reading.hint, isLevel, SystemClock.uptimeMillis());
+            if (cue != null) {
+                announce(LevelText.hint(reading, false));
+                vibrateBriefly();
+            }
+        }
         if (justEntered) {
             announce(getString(R.string.level_reached));
             vibrateLevel();
@@ -293,6 +359,96 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     @Override
     public void onAccuracyChanged(Sensor sensor, int accuracy) {
         // Показаниям достаточно системной калибровки.
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        int keyCode = event.getKeyCode();
+        if (keyCode != KeyEvent.KEYCODE_VOLUME_UP && keyCode != KeyEvent.KEYCODE_VOLUME_DOWN) {
+            return super.dispatchKeyEvent(event);
+        }
+        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            if (event.getRepeatCount() == 0) {
+                int direction = keyCode == KeyEvent.KEYCODE_VOLUME_UP
+                        ? VolumeKeyGesture.DIRECTION_UP : VolumeKeyGesture.DIRECTION_DOWN;
+                volumeKeyHandler.removeCallbacks(volumeHoldRunnable);
+                volumeKeyGesture.press(direction, SystemClock.uptimeMillis());
+                volumeKeyHandler.postDelayed(volumeHoldRunnable, VolumeKeyGesture.HOLD_MS);
+            }
+            return true;
+        }
+        if (event.getAction() == KeyEvent.ACTION_UP) {
+            finishVolumeHold();
+            return true;
+        }
+        return true;
+    }
+
+    private void onVolumeHoldElapsed() {
+        if (volumeKeyGesture.fire(SystemClock.uptimeMillis())
+                == VolumeKeyGesture.Action.SPEAK) {
+            vibrateBriefly();
+            speakCurrentReading();
+        }
+    }
+
+    private void finishVolumeHold() {
+        volumeKeyHandler.removeCallbacks(volumeHoldRunnable);
+        VolumeKeyGesture.Action action = volumeKeyGesture.release();
+        if (action == VolumeKeyGesture.Action.VOLUME_UP) {
+            adjustMediaVolume(AudioManager.ADJUST_RAISE);
+        } else if (action == VolumeKeyGesture.Action.VOLUME_DOWN) {
+            adjustMediaVolume(AudioManager.ADJUST_LOWER);
+        }
+    }
+
+    private void cancelVolumeHold() {
+        volumeKeyHandler.removeCallbacks(volumeHoldRunnable);
+        volumeKeyGesture.cancel();
+    }
+
+    private void adjustMediaVolume(int direction) {
+        AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (audioManager != null) {
+            audioManager.adjustStreamVolume(
+                    AudioManager.STREAM_MUSIC, direction, AudioManager.FLAG_SHOW_UI);
+        }
+    }
+
+    private void updateCalibrationControls() {
+        boolean canCalibrate = sensor != null && mode == LevelMath.Mode.HORIZONTAL;
+        calibrateButton.setVisibility(canCalibrate ? View.VISIBLE : View.GONE);
+        resetCalibrationButton.setVisibility(
+                calibration.isActive() ? View.VISIBLE : View.GONE);
+    }
+
+    private void calibrateZero() {
+        if (mode != LevelMath.Mode.HORIZONTAL || sensor == null) {
+            return;
+        }
+        if (!hasReading) {
+            announce(getString(R.string.sensor_waiting_announcement));
+            return;
+        }
+        float gx = gravityFilter.x();
+        float gy = gravityFilter.y();
+        float gz = gravityFilter.z();
+        if (!calibration.setReference(gx, gy, gz)) {
+            announce(getString(R.string.calibration_too_steep));
+            return;
+        }
+        Prefs.setCalibrationReference(this, gx, gy, gz);
+        resetReading();
+        updateCalibrationControls();
+        announce(getString(R.string.calibration_saved));
+    }
+
+    private void resetCalibration() {
+        calibration.reset();
+        Prefs.clearCalibrationReference(this);
+        resetReading();
+        updateCalibrationControls();
+        announce(getString(R.string.calibration_reset));
     }
 
     private void speakCurrentReading() {
@@ -321,8 +477,32 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         }
     }
 
-    @SuppressWarnings("deprecation")
     private void vibrateLevel() {
+        Vibrator vibrator = defaultVibrator();
+        if (vibrator == null) {
+            return;
+        }
+        if (VibrationPatterns.useScreenDownPattern(mode, lastGravityZ)) {
+            vibrator.vibrate(VibrationEffect.createWaveform(
+                    VibrationPatterns.screenDownTimings(),
+                    VibrationPatterns.screenDownAmplitudes(), -1));
+        } else {
+            vibrator.vibrate(VibrationEffect.createOneShot(
+                    VibrationPatterns.REGULAR_PULSE_MS,
+                    VibrationEffect.DEFAULT_AMPLITUDE));
+        }
+    }
+
+    private void vibrateBriefly() {
+        Vibrator vibrator = defaultVibrator();
+        if (vibrator != null) {
+            vibrator.vibrate(VibrationEffect.createOneShot(
+                    VibrationPatterns.BRIEF_MS, VibrationEffect.DEFAULT_AMPLITUDE));
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private Vibrator defaultVibrator() {
         Vibrator vibrator;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             VibratorManager manager =
@@ -331,9 +511,6 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         } else {
             vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
         }
-        if (vibrator != null && vibrator.hasVibrator()) {
-            vibrator.vibrate(VibrationEffect.createOneShot(
-                    60, VibrationEffect.DEFAULT_AMPLITUDE));
-        }
+        return vibrator != null && vibrator.hasVibrator() ? vibrator : null;
     }
 }
