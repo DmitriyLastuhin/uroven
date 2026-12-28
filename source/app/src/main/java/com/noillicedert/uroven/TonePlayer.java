@@ -19,14 +19,19 @@ public final class TonePlayer {
     private static final int PCM_BYTES_PER_SAMPLE = 2;
     private static final int BUFFER_DURATION_MS = 100;
     private static final int CLICK_DURATION_MS = 35;
-    private static final int LEVEL_CHUNK_MS = 50;
+    /** Плавное нарастание и затухание тона, чтобы не было щелчков на краях. */
+    static final int LEVEL_FADE_FRAMES = SAMPLE_RATE * 15 / 1000;
+    /** Впереди держим лишь малую часть буфера: затухание не ждёт его целиком. */
+    private static final int LEVEL_LOOKAHEAD_FRAMES = SAMPLE_RATE * 20 / 1000;
+    private static final int LEVEL_WRITE_BLOCK_FRAMES = SAMPLE_RATE * 4 / 1000;
+    /** Запас на задержку вывода перед тем, как очистить очередь после затухания. */
+    private static final long LEVEL_RELEASE_MARGIN_NS = 30_000_000L;
     private static final float CLICK_FREQUENCY_HZ = 1320f;
     private static final float LEVEL_FREQUENCY_HZ = 880f;
     private static final float CLICK_AMPLITUDE = 0.45f;
     private static final float LEVEL_AMPLITUDE = 0.22f;
 
     private final short[] clickSamples;
-    private final short[] levelSamples;
     private final Object lock = new Object();
 
     private volatile boolean running;
@@ -38,7 +43,6 @@ public final class TonePlayer {
 
     public TonePlayer() {
         clickSamples = createClick();
-        levelSamples = createLevelChunk();
     }
 
     public void setState(boolean level, float angleDegrees) {
@@ -109,20 +113,30 @@ public final class TonePlayer {
             }
             track.play();
 
+            LevelToneGenerator tone = new LevelToneGenerator();
+            long toneStartedNs = 0L;
             long nextClickNs = System.nanoTime();
             boolean wasLevel = false;
             boolean writeOk = true;
             while (running && writeOk) {
                 if (levelMode) {
-                    wasLevel = true;
-                    writeOk = writeBlocking(track, levelSamples);
+                    if (!wasLevel) {
+                        wasLevel = true;
+                        tone.beginTone();
+                        toneStartedNs = System.nanoTime();
+                    }
+                    writeOk = pumpLevelTone(track, tone, toneStartedNs);
                     nextClickNs = System.nanoTime();
                 } else {
                     if (wasLevel) {
-                        wasLevel = false;
                         // pause + flush немедленно выбрасывает ещё не проигранный
-                        // непрерывный тон. Без этого он звучал бы из очереди
-                        // AudioTrack уже после отклонения от ровного положения.
+                        // тон. Перед этим короткое затухание доводит волну до нуля,
+                        // иначе срез на середине амплитуды слышен как щелчок.
+                        if (!finishLevelTone(track, tone, toneStartedNs)) {
+                            writeOk = false;
+                            continue;
+                        }
+                        wasLevel = false;
                         if (!discardQueuedAudio(track)) {
                             writeOk = false;
                             continue;
@@ -132,8 +146,12 @@ public final class TonePlayer {
                     }
                     long now = System.nanoTime();
                     if (now >= nextClickNs) {
-                        writeOk = writeBlocking(track, clickSamples);
-                        nextClickNs = now + intervalMs * 1_000_000L;
+                        int written = writeBlocking(track, clickSamples);
+                        if (written < 0) {
+                            writeOk = false;
+                        } else {
+                            nextClickNs = now + intervalMs * 1_000_000L;
+                        }
                     } else {
                         long sleepMs = (nextClickNs - now) / 1_000_000L;
                         sleepMs = Math.max(1L, Math.min(20L, sleepMs));
@@ -145,6 +163,9 @@ public final class TonePlayer {
                         }
                     }
                 }
+            }
+            if (wasLevel && writeOk) {
+                finishLevelTone(track, tone, toneStartedNs);
             }
             stopImmediately(track);
         } catch (Throwable error) {
@@ -194,6 +215,61 @@ public final class TonePlayer {
         }
     }
 
+    /**
+     * Пишем непрерывный тон небольшими блоками по часам, поддерживая короткую
+     * очередь около 20 мс. Так при выходе из нуля остаётся немного уже
+     * записанного тона, за которым успевает встать плавное затухание.
+     */
+    private boolean pumpLevelTone(AudioTrack track, LevelToneGenerator tone, long toneStartedNs)
+            throws InterruptedException {
+        while (running && levelMode) {
+            long elapsedNs = System.nanoTime() - toneStartedNs;
+            long budgetFrames = elapsedNs * SAMPLE_RATE / 1_000_000_000L
+                    + LEVEL_LOOKAHEAD_FRAMES;
+            long toWrite = budgetFrames - tone.framesGenerated();
+            if (toWrite <= 0L) {
+                Thread.sleep(1L);
+                continue;
+            }
+            int frames = (int) Math.min(LEVEL_WRITE_BLOCK_FRAMES, toWrite);
+            short[] block = new short[frames];
+            tone.fillNext(block);
+            int written = writeBlocking(track, block);
+            if (written != frames) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Дописываем затухание после последнего полного отсчёта и даём ему прозвучать. */
+    private static boolean finishLevelTone(AudioTrack track, LevelToneGenerator tone,
+                                           long toneStartedNs)
+            throws InterruptedException {
+        if (!tone.isReleasing()) {
+            tone.beginRelease();
+        }
+        long remaining = tone.releaseRemaining();
+        if (remaining <= 0L) {
+            return true;
+        }
+        short[] tail = new short[(int) remaining];
+        tone.fillNext(tail);
+        if (writeBlocking(track, tail) != tail.length) {
+            return false;
+        }
+        // Последний запланированный отсчёт огибающей равен нулю. Ждём его
+        // воспроизведения с небольшим запасом на задержку вывода и только потом
+        // очищаем очередь; так среза волны на ненулевой амплитуде нет.
+        long finishNs = toneStartedNs
+                + tone.framesGenerated() * 1_000_000_000L / SAMPLE_RATE
+                + LEVEL_RELEASE_MARGIN_NS;
+        while (System.nanoTime() < finishNs) {
+            Thread.sleep(1L);
+        }
+        return true;
+    }
+
     private static void stopImmediately(AudioTrack track) {
         try {
             track.pause();
@@ -204,8 +280,8 @@ public final class TonePlayer {
         }
     }
 
-    private static boolean writeBlocking(AudioTrack track, short[] samples) {
-        return track.write(samples, 0, samples.length, AudioTrack.WRITE_BLOCKING) >= 0;
+    private static int writeBlocking(AudioTrack track, short[] samples) {
+        return track.write(samples, 0, samples.length, AudioTrack.WRITE_BLOCKING);
     }
 
     private static short[] createClick() {
@@ -224,14 +300,75 @@ public final class TonePlayer {
         return samples;
     }
 
-    private static short[] createLevelChunk() {
-        int count = SAMPLE_RATE * LEVEL_CHUNK_MS / 1000;
-        short[] samples = new short[count];
-        for (int i = 0; i < count; i++) {
-            double t = i / (double) SAMPLE_RATE;
-            double value = Math.sin(2.0 * Math.PI * LEVEL_FREQUENCY_HZ * t);
-            samples[i] = (short) Math.round(value * LEVEL_AMPLITUDE * Short.MAX_VALUE);
+    /**
+     * Непрерывная синусоида с плавным нарастанием при входе в нуль и плавным
+     * затуханием до нуля перед очисткой очереди. Огибающая — половина
+     * косинуса: и значение, и наклон на её краях нулевые. Фаза синуса
+     * непрерывна между любыми блоками записи.
+     */
+    static final class LevelToneGenerator {
+        private long frameIndex;
+        private long releaseStartFrame = -1L;
+        private double releaseStartGain = 1.0;
+
+        void beginTone() {
+            frameIndex = 0L;
+            releaseStartFrame = -1L;
+            releaseStartGain = 1.0;
         }
-        return samples;
+
+        boolean isReleasing() {
+            return releaseStartFrame >= 0L;
+        }
+
+        void beginRelease() {
+            if (isReleasing()) {
+                return;
+            }
+            releaseStartFrame = frameIndex;
+            releaseStartGain = attackGain(frameIndex);
+        }
+
+        long releaseRemaining() {
+            if (!isReleasing()) {
+                return 0L;
+            }
+            long end = releaseStartFrame + LEVEL_FADE_FRAMES + 1L;
+            return Math.max(0L, end - frameIndex);
+        }
+
+        long framesGenerated() {
+            return frameIndex;
+        }
+
+        private static double attackGain(long frame) {
+            if (frame >= LEVEL_FADE_FRAMES) {
+                return 1.0;
+            }
+            return 0.5 - 0.5 * Math.cos(Math.PI * frame / (double) LEVEL_FADE_FRAMES);
+        }
+
+        void fillNext(short[] out) {
+            for (int i = 0; i < out.length; i++) {
+                double gain = 1.0;
+                if (isReleasing()) {
+                    long elapsed = frameIndex - releaseStartFrame;
+                    if (elapsed >= LEVEL_FADE_FRAMES) {
+                        gain = 0.0;
+                    } else {
+                        gain = releaseStartGain
+                                * (0.5 + 0.5 * Math.cos(
+                                        Math.PI * elapsed / (double) LEVEL_FADE_FRAMES));
+                    }
+                } else {
+                    gain = attackGain(frameIndex);
+                }
+                double phase = 2.0 * Math.PI * LEVEL_FREQUENCY_HZ
+                        * frameIndex / (double) SAMPLE_RATE;
+                double value = Math.sin(phase) * gain;
+                out[i] = (short) Math.round(value * LEVEL_AMPLITUDE * Short.MAX_VALUE);
+                frameIndex++;
+            }
+        }
     }
 }
