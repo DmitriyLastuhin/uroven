@@ -7,7 +7,7 @@ package com.noillicedert.uroven;
  * допуска не давала коротких серий вибрации.
  */
 final class LevelVibrationController {
-    static final long START_HOLD_MS = 500L;
+    static final long START_HOLD_MS = 1200L;
     enum Action { NONE, START, STOP }
 
     private boolean active;

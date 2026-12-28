@@ -8,19 +8,19 @@ import org.junit.Test;
 
 public class LevelVibrationControllerTest {
     @Test
-    public void startsOnlyAfterHalfSecondOfStableZero() {
+    public void startsOnlyAfterLongEnoughStableZero() {
         LevelVibrationController vibration = new LevelVibrationController();
         assertEquals(LevelVibrationController.Action.NONE,
                 vibration.update(true, 1000L));
         assertEquals(LevelVibrationController.Action.NONE,
-                vibration.update(true, 1499L));
+                vibration.update(true, 2199L));
         assertEquals(LevelVibrationController.Action.START,
-                vibration.update(true, 1500L));
+                vibration.update(true, 2200L));
         assertTrue(vibration.isActive());
         assertEquals(LevelVibrationController.Action.NONE,
-                vibration.update(true, 1600L));
+                vibration.update(true, 2300L));
         assertEquals(LevelVibrationController.Action.NONE,
-                vibration.update(true, 5000L));
+                vibration.update(true, 6000L));
     }
 
     @Test
@@ -28,12 +28,12 @@ public class LevelVibrationControllerTest {
         LevelVibrationController vibration = new LevelVibrationController();
         vibration.update(true, 0L);
         assertEquals(LevelVibrationController.Action.START,
-                vibration.update(true, 500L));
+                vibration.update(true, 1200L));
         assertEquals(LevelVibrationController.Action.STOP,
-                vibration.update(false, 510L));
+                vibration.update(false, 1210L));
         assertFalse(vibration.isActive());
         assertEquals(LevelVibrationController.Action.NONE,
-                vibration.update(false, 520L));
+                vibration.update(false, 1220L));
     }
 
     @Test
@@ -42,14 +42,14 @@ public class LevelVibrationControllerTest {
         assertEquals(LevelVibrationController.Action.NONE, vibration.stop());
         vibration.update(true, 0L);
         assertEquals(LevelVibrationController.Action.START,
-                vibration.update(true, 500L));
+                vibration.update(true, 1200L));
         assertEquals(LevelVibrationController.Action.STOP, vibration.stop());
         assertFalse(vibration.isActive());
         assertEquals(LevelVibrationController.Action.NONE, vibration.stop());
         assertEquals(LevelVibrationController.Action.NONE,
-                vibration.update(true, 1000L));
+                vibration.update(true, 2000L));
         assertEquals(LevelVibrationController.Action.START,
-                vibration.update(true, 1500L));
+                vibration.update(true, 3200L));
         assertTrue(vibration.isActive());
     }
 
@@ -57,14 +57,14 @@ public class LevelVibrationControllerTest {
     public void levelAgainAfterExitStartsFreshWithoutStaleState() {
         LevelVibrationController vibration = new LevelVibrationController();
         vibration.update(true, 0L);
-        vibration.update(true, 500L);
-        vibration.update(false, 520L);
+        vibration.update(true, 1200L);
+        vibration.update(false, 1220L);
         assertEquals(LevelVibrationController.Action.NONE,
-                vibration.update(true, 600L));
+                vibration.update(true, 1300L));
         assertEquals(LevelVibrationController.Action.NONE,
-                vibration.update(true, 1099L));
+                vibration.update(true, 2499L));
         assertEquals(LevelVibrationController.Action.START,
-                vibration.update(true, 1100L));
+                vibration.update(true, 2500L));
     }
 
     @Test
@@ -73,9 +73,9 @@ public class LevelVibrationControllerTest {
         assertEquals(LevelVibrationController.Action.NONE,
                 vibration.update(true, 0L));
         assertEquals(LevelVibrationController.Action.NONE,
-                vibration.update(true, 300L));
+                vibration.update(true, 1199L));
         assertEquals(LevelVibrationController.Action.START,
-                vibration.update(true, 500L));
+                vibration.update(true, 1200L));
         assertTrue(vibration.isActive());
     }
 
@@ -89,10 +89,10 @@ public class LevelVibrationControllerTest {
         assertEquals(LevelVibrationController.Action.NONE,
                 vibration.update(true, 410L));
         assertEquals(LevelVibrationController.Action.NONE,
-                vibration.update(true, 800L));
+                vibration.update(true, 1600L));
         assertFalse(vibration.isActive());
         assertEquals(LevelVibrationController.Action.START,
-                vibration.update(true, 910L));
+                vibration.update(true, 1610L));
     }
 
     @Test
@@ -108,9 +108,11 @@ public class LevelVibrationControllerTest {
                 vibration.update(true, 240L));
         assertEquals(LevelVibrationController.Action.NONE,
                 vibration.update(true, 700L));
+        assertEquals(LevelVibrationController.Action.NONE,
+                vibration.update(true, 1400L));
         assertFalse("непрерывная вибрация ещё не запускалась",
                 vibration.isActive());
         assertEquals(LevelVibrationController.Action.START,
-                vibration.update(true, 740L));
+                vibration.update(true, 1440L));
     }
 }
