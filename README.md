@@ -120,6 +120,8 @@ Copyright © 2026 DmitriyLastuhin.
 [docs/VERIFICATION-1.1.md](docs/VERIFICATION-1.1.md).
 Проверка нумерованных бет и скрипта `build-beta.ps1` — в
 [docs/VERIFICATION-beta-5.md](docs/VERIFICATION-beta-5.md).
+Проверка исправления бокового наклона в бете 6 — в
+[docs/VERIFICATION-beta-6.md](docs/VERIFICATION-beta-6.md).
 
 Итоговый APK 1.0:
 
