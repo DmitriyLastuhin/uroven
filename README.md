@@ -94,6 +94,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build-beta.ps1
 не записывается. Параметры `-NoInstall`, `-NoPush`, `-NoCommit` позволяют
 пропустить отдельные шаги.
 
+Две первые беты также названы стандартно: `uroven-beta-2.apk` (бывшая 1.0.1)
+и `uroven-beta-3.apk` (бывшая 1.1). Их содержимое и SHA-256 не менялись.
+
 Ветки: `beta` — рабочая, `release` — выпуск, `main` — технический алиас
 `release`.
 
