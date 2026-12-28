@@ -29,6 +29,8 @@ import com.google.android.material.button.MaterialButton;
 
 /** Главный и единственный рабочий экран уровня. */
 public final class MainActivity extends BaseActivity implements SensorEventListener {
+    private static final long VOLUME_FEEDBACK_MS = 35L;
+
     private TextView screenTitle;
     private TextView modeHeading;
     private RadioGroup modeGroup;
@@ -338,7 +340,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
 
         setTextIfChanged(angleReadout, LevelText.readout(reading.angleDeg));
         setTextIfChanged(hintText, LevelText.hint(reading, isLevel));
-        updateLevelVibration(isLevel);
+        updateLevelVibration(isLevel, reading.angleDeg);
 
         if (soundEnabled && resumed) {
             tonePlayer.setState(isLevel, reading.angleDeg);
@@ -389,6 +391,9 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private void onVolumeHoldElapsed() {
         if (volumeKeyGesture.fire(SystemClock.uptimeMillis())
                 == VolumeKeyGesture.Action.SPEAK) {
+            if (!levelVibration.isActive()) {
+                vibrateVolumeHoldConfirmation();
+            }
             speakCurrentReading();
         }
     }
@@ -479,8 +484,9 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     }
 
     /** Один и тот же непрерывный сигнал для всех режимов и сторон телефона. */
-    private void updateLevelVibration(boolean isLevel) {
-        LevelVibrationController.Action action = levelVibration.update(isLevel);
+    private void updateLevelVibration(boolean isLevel, float angleDeg) {
+        LevelVibrationController.Action action = levelVibration.update(
+                isLevel, angleDeg, SystemClock.uptimeMillis());
         if (action == LevelVibrationController.Action.START) {
             Vibrator vibrator = defaultVibrator();
             if (vibrator != null) {
@@ -504,6 +510,15 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         Vibrator vibrator = defaultVibrator();
         if (vibrator != null) {
             vibrator.cancel();
+        }
+    }
+
+    /** Короткое подтверждение только для удержания кнопки громкости. */
+    private void vibrateVolumeHoldConfirmation() {
+        Vibrator vibrator = defaultVibrator();
+        if (vibrator != null) {
+            vibrator.vibrate(VibrationEffect.createOneShot(
+                    VOLUME_FEEDBACK_MS, VibrationEffect.DEFAULT_AMPLITUDE));
         }
     }
 
