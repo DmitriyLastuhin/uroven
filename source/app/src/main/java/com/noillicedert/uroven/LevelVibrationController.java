@@ -13,7 +13,7 @@ final class LevelVibrationController {
     private boolean active;
     private long stableSinceMs = -1L;
 
-    Action update(boolean isLevel, float angleDeg, long nowMs) {
+    Action update(boolean isLevel, long nowMs) {
         if (active) {
             if (isLevel) {
                 return Action.NONE;
@@ -22,7 +22,7 @@ final class LevelVibrationController {
             stableSinceMs = -1L;
             return Action.STOP;
         }
-        if (!isLevel || angleDeg > LevelMath.ENTER_LEVEL_DEG) {
+        if (!isLevel) {
             stableSinceMs = -1L;
             return Action.NONE;
         }

@@ -340,7 +340,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
 
         setTextIfChanged(angleReadout, LevelText.readout(reading.angleDeg));
         setTextIfChanged(hintText, LevelText.hint(reading, isLevel));
-        updateLevelVibration(isLevel, reading.angleDeg);
+        updateLevelVibration(isLevel);
 
         if (soundEnabled && resumed) {
             tonePlayer.setState(isLevel, reading.angleDeg);
@@ -484,9 +484,9 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     }
 
     /** Один и тот же непрерывный сигнал для всех режимов и сторон телефона. */
-    private void updateLevelVibration(boolean isLevel, float angleDeg) {
-        LevelVibrationController.Action action = levelVibration.update(
-                isLevel, angleDeg, SystemClock.uptimeMillis());
+    private void updateLevelVibration(boolean isLevel) {
+        LevelVibrationController.Action action =
+                levelVibration.update(isLevel, SystemClock.uptimeMillis());
         if (action == LevelVibrationController.Action.START) {
             Vibrator vibrator = defaultVibrator();
             if (vibrator != null) {
