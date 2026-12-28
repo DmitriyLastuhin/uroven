@@ -1,5 +1,7 @@
 package com.noillicedert.uroven;
 
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.widget.TextView;
 
@@ -39,11 +41,23 @@ public final class HelpActivity extends BaseActivity {
 
         findViewById(R.id.backButton).setOnClickListener(v -> finish());
         Ui.markAsAccessibilityHeading((TextView) findViewById(R.id.helpTitle));
+        TextView aboutBody = findViewById(R.id.aboutBody);
+        aboutBody.setText(getString(R.string.help_about_body, versionName()));
         for (int id : HEADING_IDS) {
             Ui.markAsAccessibilityHeading((TextView) findViewById(id));
         }
         for (int id : BODY_IDS) {
             Ui.makeActiveText((TextView) findViewById(id));
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private String versionName() {
+        try {
+            PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            return info.versionName == null ? "неизвестна" : info.versionName;
+        } catch (PackageManager.NameNotFoundException e) {
+            return "неизвестна";
         }
     }
 }

@@ -249,11 +249,13 @@ public class AccessibilityContractTest {
     }
 
     @Test
-    public void helpScreenHasHeadingAndActiveBodyPairs() {
+    public void helpScreenHasHeadingAndActiveBodyPairs() throws Exception {
         Intent intent = new Intent(context, HelpActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         HelpActivity activity = (HelpActivity) instrumentation.startActivitySync(intent);
         instrumentation.waitForIdleSync();
+        String version = context.getPackageManager()
+                .getPackageInfo(context.getPackageName(), 0).versionName;
         try {
             instrumentation.runOnMainSync(() -> {
                 TextView title = activity.findViewById(R.id.helpTitle);
@@ -285,6 +287,9 @@ public class AccessibilityContractTest {
                     assertNull(view.getContentDescription());
                     assertFalse(view.getText().toString().isEmpty());
                 }
+                assertTrue("В справке должна быть версия установленного пакета",
+                        ((TextView) activity.findViewById(R.id.aboutBody)).getText().toString()
+                                .startsWith("«Уровень», версия " + version + "."));
             });
         } finally {
             instrumentation.runOnMainSync(activity::finish);
