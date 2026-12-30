@@ -29,6 +29,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $Root = $PSScriptRoot
 $tools = 'D:\VibeCoding\.tools'
+Import-Module (Join-Path $tools 'app-standard\Versioning.psm1') -Force
 $serial = 'R5CX80SGQXR'
 $package = 'com.noillicedert.uroven'
 
@@ -84,27 +85,10 @@ if ($branch -ne 'beta') {
     throw "Бета собирается только из ветки beta. Сейчас выбрана: $branch."
 }
 
-$gradlePath = Join-Path $Root 'source\app\build.gradle.kts'
-$originalGradle = [System.IO.File]::ReadAllText($gradlePath)
-$codeMatch = [regex]::Match($originalGradle,
-        '(?m)^(?<indent>[ \t]*)versionCode[ \t]*=[ \t]*(?<value>\d+)[ \t]*(?<eol>\r?)$')
-$nameMatch = [regex]::Match($originalGradle,
-        '(?m)^(?<indent>[ \t]*)versionName[ \t]*=[ \t]*"[^"]*"[ \t]*(?<eol>\r?)$')
-if (-not $codeMatch.Success -or -not $nameMatch.Success) {
-    throw "Не найдены versionCode/versionName в $gradlePath."
-}
-
-$nextCode = [int]$codeMatch.Groups['value'].Value + 1
-$nextName = "бета-$nextCode"
-$updatedGradle = [regex]::Replace($originalGradle,
-        '(?m)^(?<indent>[ \t]*)versionCode[ \t]*=[ \t]*\d+[ \t]*(?<eol>\r?)$',
-        '${indent}versionCode = ' + $nextCode + '${eol}')
-$updatedGradle = [regex]::Replace($updatedGradle,
-        '(?m)^(?<indent>[ \t]*)versionName[ \t]*=[ \t]*"[^"]*"[ \t]*(?<eol>\r?)$',
-        '${indent}versionName = "' + $nextName + '"${eol}')
-
-$utf8NoBom = [System.Text.UTF8Encoding]::new($false)
-[System.IO.File]::WriteAllText($gradlePath, $updatedGradle, $utf8NoBom)
+$versionPath = Join-Path $Root 'source\version.properties'
+$versionBefore = Read-AppVersion -Path $versionPath
+$nextCode = [int](Get-AppVersionCode -Version $versionBefore -Channel beta)
+$nextName = Get-AppVersionName -Version $versionBefore -Channel beta
 $committed = $false
 
 try {
@@ -113,12 +97,12 @@ try {
     try {
         $gradleExit = Invoke-Logged $gradle @(
                 ':app:testDebugUnitTest', ':app:lintRelease', ':app:assembleRelease',
-                '--console=plain', '--no-daemon')
+                '-PversionChannel=beta', '--console=plain', '--no-daemon')
     } finally {
         Pop-Location
     }
     if ($gradleExit -ne 0) {
-        throw "Gradle завершился с кодом $gradleExit. Версия возвращена к исходной."
+        throw "Gradle завершился с кодом $gradleExit. Ожидающая версия не изменена."
     }
 
     $apkDir = Join-Path $source 'app\build\outputs\apk\release'
@@ -197,6 +181,8 @@ try {
             $installNote = 'установлена на телефон'
         }
     }
+
+    Complete-AppVersionBuild -Path $versionPath -Channel beta | Out-Null
 
     if (-not $NoCommit) {
         $addExit = Invoke-Logged $git @('-C', $Root, 'add', '-A')
@@ -287,10 +273,6 @@ try {
     }
     Write-Host 'GitHub Release не создавался.'
 } catch {
-    if (-not $committed) {
-        [System.IO.File]::WriteAllText($gradlePath, $originalGradle, $utf8NoBom)
-        Write-Warning 'Исходные versionCode/versionName восстановлены, коммит не создан.'
-    }
     throw
 } finally {
     Remove-Item Env:UROVEN_KEYSTORE_PASS -ErrorAction SilentlyContinue
